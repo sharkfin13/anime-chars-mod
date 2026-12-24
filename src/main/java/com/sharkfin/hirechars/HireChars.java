@@ -39,20 +39,17 @@ import java.util.UUID;
 
 public class HireChars implements ModInitializer {
     private static final Map<String, long[]> COOLDOWNS = new HashMap<>();
-    private static final Map<Chara, Item> EMBLEMS = new HashMap<>();
 
     @Override
     public void onInitialize() {
         Net.register();
         Gear.register();
-        for (Chara c : Chara.values()) {
-            EMBLEMS.put(c, Registry.register(Registries.ITEM, Identifier.of("hirechars", "emblem_" + c.id), new EmblemItem(c)));
-        }
+        CommandBook.register();
         Registry.register(Registries.ITEM_GROUP, Identifier.of("hirechars", "main"), FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.hirechars"))
-                .icon(() -> new ItemStack(EMBLEMS.get(Chara.HAIME)))
+                .icon(CommandBook::create)
                 .entries((context, entries) -> {
-                    for (Chara c : Chara.values()) entries.add(EMBLEMS.get(c));
+                    entries.add(CommandBook.create());
                     for (Gear g : Gear.values()) entries.add(g.item());
                 })
                 .build());
@@ -77,10 +74,14 @@ public class HireChars implements ModInitializer {
         // 専用部屋の壁や床は壊せない
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) ->
                 world.getRegistryKey() != Room.KEY || player.isCreative());
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            CommandBook.giveOnce(handler.getPlayer());
+            sync(handler.getPlayer());
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             Chara c = charaOf(oldPlayer);
             if (c != null) newPlayer.addCommandTag(c.tag());
+            CommandBook.keepTag(oldPlayer, newPlayer);
             sync(newPlayer);
         });
 
@@ -150,6 +151,12 @@ public class HireChars implements ModInitializer {
         p.sendMessage(Text.literal("【" + chara.label + "】" + chara.title + " になった! R・G・V・B で能力").withColor(chara.color), false);
         Fx.sound(p, "block.beacon.activate", 1f, 1.6f);
         Fx.burst(p.getServerWorld(), p.getPos().add(0, 1, 0), chara.color, 60, 0.6);
+        sync(p);
+    }
+
+    public static void quit(ServerPlayerEntity p) {
+        for (Chara c : Chara.values()) p.removeCommandTag(c.tag());
+        p.sendMessage(Text.literal("キャラをやめた").withColor(0xAAAAAA), false);
         sync(p);
     }
 
