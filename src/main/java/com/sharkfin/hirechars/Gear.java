@@ -20,7 +20,6 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
@@ -30,6 +29,22 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
+import java.util.Map;
+import java.util.Locale;
+import java.util.EnumMap;
+import net.minecraft.util.Identifier;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.Registries;
+import net.minecraft.recipe.Ingredient;
+import net.minecraft.item.ToolMaterials;
+import net.minecraft.item.ToolMaterial;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.MaceItem;
+import net.minecraft.item.BowItem;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.ArmorMaterial;
+import net.minecraft.item.ArmorItem;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.Arrays;
@@ -38,45 +53,123 @@ import java.util.List;
 /** ガチャで出る武器と防具 */
 public enum Gear {
     // N
-    STONE_SWORD(0, Items.STONE_SWORD, "ラフ画の剣", null),
-    STONE_AXE(0, Items.STONE_AXE, "ラフ画の斧", null),
-    LEATHER_CHEST(0, Items.LEATHER_CHESTPLATE, "下書きエプロン", null),
-    LEATHER_BOOTS(0, Items.LEATHER_BOOTS, "下書きの靴", null),
+    STONE_SWORD(0, "ラフ画の剣", null),
+    STONE_AXE(0, "ラフ画の斧", null),
+    LEATHER_CHEST(0, "下書きエプロン", null),
+    LEATHER_BOOTS(0, "下書きの靴", null),
     // R
-    IRON_SWORD(1, Items.IRON_SWORD, "清書の剣", null),
-    BOW(1, Items.BOW, "清書の弓", null),
-    IRON_HELMET(1, Items.IRON_HELMET, "清書のかぶと", null),
-    IRON_CHEST(1, Items.IRON_CHESTPLATE, "清書の胸当て", null),
+    IRON_SWORD(1, "清書の剣", null),
+    BOW(1, "清書の弓", null),
+    IRON_HELMET(1, "清書のかぶと", null),
+    IRON_CHEST(1, "清書の胸当て", null),
     // SR
-    THUNDER(2, Items.DIAMOND_SWORD, "雷ペンソード", "攻撃すると相手に雷が落ちる"),
-    VAMPIRE(2, Items.DIAMOND_AXE, "吸い取りカッター", "攻撃すると体力が回復する"),
-    STAMP(2, Items.MACE, "特大スタンプ", "攻撃すると相手が空高く吹き飛ぶ"),
-    LIGHT_BOOTS(2, Items.DIAMOND_BOOTS, "軽量化ブーツ", "履くと速く高く跳べて、落下ダメージなし"),
-    FIRE_LAYER(2, Items.DIAMOND_CHESTPLATE, "防火レイヤー", "着ると炎と溶岩が効かない"),
+    THUNDER(2, "雷ペンソード", "攻撃すると相手に雷が落ちる"),
+    VAMPIRE(2, "吸い取りカッター", "攻撃すると体力が回復する"),
+    STAMP(2, "特大スタンプ", "攻撃すると相手が空高く吹き飛ぶ"),
+    LIGHT_BOOTS(2, "軽量化ブーツ", "履くと速く高く跳べて、落下ダメージなし"),
+    FIRE_LAYER(2, "防火レイヤー", "着ると炎と溶岩が効かない"),
     // SSR
-    RAINBOW(3, Items.NETHERITE_SWORD, "虹色大剣", "攻撃すると虹の衝撃波が周りの敵を斬る"),
-    ERASER(3, Items.NETHERITE_SWORD, "消しゴムブレード", "攻撃すると15%で敵を消し去る(ボスとプレイヤーは除く)"),
-    GUARD_LAYER(3, Items.NETHERITE_CHESTPLATE, "保護レイヤー", "着ると硬くなり、体力が回復し続ける"),
-    SIGHT(3, Items.NETHERITE_HELMET, "高解像度ゴーグル", "暗視と水中呼吸が付き、周りの敵が光って見える");
+    RAINBOW(3, "虹色大剣", "攻撃すると虹の衝撃波が周りの敵を斬る"),
+    ERASER(3, "消しゴムブレード", "攻撃すると15%で敵を消し去る(ボスとプレイヤーは除く)"),
+    GUARD_LAYER(3, "保護レイヤー", "着ると硬くなり、体力が回復し続ける"),
+    SIGHT(3, "高解像度ゴーグル", "暗視と水中呼吸が付き、周りの敵が光って見える");
 
     private static final String KEY = "hirechars_gear";
+    private static final Map<Gear, Item> ITEMS = new EnumMap<>(Gear.class);
 
     final int rank;
-    final Item item;
     final String label;
     final String ability;
 
-    Gear(int rank, Item item, String label, String ability) {
+    Gear(int rank, String label, String ability) {
         this.rank = rank;
-        this.item = item;
         this.label = label;
         this.ability = ability;
+    }
+
+    Item item() {
+        return ITEMS.get(this);
+    }
+
+    /** 専用アイテムを登録する */
+    private static void registerItems() {
+        // 防具の素材: 見た目は textures/models/armor/<名前>_layer_1.png
+        RegistryEntry<ArmorMaterial> draft = material("draft", 1, 3, 2, 1, 0f, 0f, Items.LEATHER);
+        RegistryEntry<ArmorMaterial> clean = material("clean", 2, 6, 5, 2, 0f, 0f, Items.IRON_INGOT);
+        RegistryEntry<ArmorMaterial> light = material("light", 3, 8, 6, 3, 2f, 0f, Items.DIAMOND);
+        RegistryEntry<ArmorMaterial> fire = material("fire", 3, 8, 6, 3, 2f, 0f, Items.DIAMOND);
+        RegistryEntry<ArmorMaterial> guard = material("guard", 3, 8, 6, 3, 3f, 0.1f, Items.NETHERITE_INGOT);
+        RegistryEntry<ArmorMaterial> sight = material("sight", 3, 8, 6, 3, 3f, 0.1f, Items.NETHERITE_INGOT);
+
+        add(STONE_SWORD, sword(ToolMaterials.STONE, STONE_SWORD.settings()));
+        add(STONE_AXE, axe(ToolMaterials.STONE, 7f, -3.2f, STONE_AXE.settings()));
+        add(LEATHER_CHEST, armor(draft, ArmorItem.Type.CHESTPLATE, 5, LEATHER_CHEST.settings()));
+        add(LEATHER_BOOTS, armor(draft, ArmorItem.Type.BOOTS, 5, LEATHER_BOOTS.settings()));
+        add(IRON_SWORD, sword(ToolMaterials.IRON, IRON_SWORD.settings()));
+        add(BOW, new BowItem(BOW.settings().maxDamage(384)));
+        add(IRON_HELMET, armor(clean, ArmorItem.Type.HELMET, 15, IRON_HELMET.settings()));
+        add(IRON_CHEST, armor(clean, ArmorItem.Type.CHESTPLATE, 15, IRON_CHEST.settings()));
+        add(THUNDER, sword(ToolMaterials.DIAMOND, THUNDER.settings()));
+        add(VAMPIRE, axe(ToolMaterials.DIAMOND, 5f, -3.0f, VAMPIRE.settings()));
+        add(STAMP, new MaceItem(STAMP.settings().maxDamage(500)
+                .component(DataComponentTypes.TOOL, MaceItem.createToolComponent())
+                .attributeModifiers(MaceItem.createAttributeModifiers())));
+        add(LIGHT_BOOTS, armor(light, ArmorItem.Type.BOOTS, 33, LIGHT_BOOTS.settings()));
+        add(FIRE_LAYER, armor(fire, ArmorItem.Type.CHESTPLATE, 33, FIRE_LAYER.settings().fireproof()));
+        add(RAINBOW, sword(ToolMaterials.NETHERITE, RAINBOW.settings().fireproof()));
+        add(ERASER, sword(ToolMaterials.NETHERITE, ERASER.settings().fireproof()));
+        add(GUARD_LAYER, armor(guard, ArmorItem.Type.CHESTPLATE, 37, GUARD_LAYER.settings().fireproof()));
+        add(SIGHT, armor(sight, ArmorItem.Type.HELMET, 37, SIGHT.settings().fireproof()));
+    }
+
+    private static void add(Gear gear, Item item) {
+        ITEMS.put(gear, Registry.register(Registries.ITEM, Identifier.of("hirechars", gear.name().toLowerCase(Locale.ROOT)), item));
+    }
+
+    private Item.Settings settings() {
+        Item.Settings settings = new Item.Settings()
+                .component(DataComponentTypes.CUSTOM_NAME, Text.literal("【" + RANKS[rank] + "】" + label)
+                        .styled(s -> s.withColor(COLORS[rank]).withItalic(false)))
+                // エンチャントの紫の光で絵が隠れないようにする
+                .component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
+        if (ability != null) {
+            settings.component(DataComponentTypes.LORE, new LoreComponent(List.of(
+                    Text.literal(ability).styled(s -> s.withColor(0x80E0FF).withItalic(false)))));
+        }
+        return settings;
+    }
+
+    private static Item sword(ToolMaterial material, Item.Settings settings) {
+        return new SwordItem(material, settings.attributeModifiers(SwordItem.createAttributeModifiers(material, 3, -2.4f)));
+    }
+
+    private static Item axe(ToolMaterial material, float damage, float speed, Item.Settings settings) {
+        return new AxeItem(material, settings.attributeModifiers(AxeItem.createAttributeModifiers(material, damage, speed)));
+    }
+
+    private static Item armor(RegistryEntry<ArmorMaterial> material, ArmorItem.Type type, int durability, Item.Settings settings) {
+        return new ArmorItem(material, type, settings.maxDamage(type.getMaxDamage(durability)));
+    }
+
+    private static RegistryEntry<ArmorMaterial> material(String name, int helmet, int chest, int legs, int boots,
+                                                         float toughness, float knockback, Item repair) {
+        Map<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
+        defense.put(ArmorItem.Type.HELMET, helmet);
+        defense.put(ArmorItem.Type.CHESTPLATE, chest);
+        defense.put(ArmorItem.Type.LEGGINGS, legs);
+        defense.put(ArmorItem.Type.BOOTS, boots);
+        defense.put(ArmorItem.Type.BODY, chest);
+        Identifier id = Identifier.of("hirechars", name);
+        return Registry.registerReference(Registries.ARMOR_MATERIAL, id, new ArmorMaterial(defense, 15,
+                SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, () -> Ingredient.ofItems(repair),
+                List.of(new ArmorMaterial.Layer(id)), toughness, knockback));
     }
 
     private static final String[] RANKS = {"N", "R", "SR", "SSR"};
     private static final int[] COLORS = {0xBBBBBB, 0x40A0FF, 0xFFD030, 0xFF60D0};
 
     static void register() {
+        registerItems();
         AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> {
             if (player instanceof ServerPlayerEntity p && target instanceof LivingEntity victim && !p.isSpectator()) {
                 Gear gear = of(p.getStackInHand(hand));
@@ -92,6 +185,9 @@ public enum Gear {
     }
 
     static Gear of(ItemStack stack) {
+        for (Map.Entry<Gear, Item> entry : ITEMS.entrySet()) {
+            if (stack.isOf(entry.getValue())) return entry.getKey();
+        }
         String id = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt().getString(KEY);
         for (Gear g : values()) {
             if (g.name().equals(id)) return g;
@@ -137,21 +233,10 @@ public enum Gear {
     }
 
     private ItemStack create(ServerWorld w) {
-        ItemStack stack = new ItemStack(item);
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("【" + RANKS[rank] + "】" + label)
-                .styled(s -> s.withColor(COLORS[rank]).withItalic(false)));
-        NbtCompound nbt = new NbtCompound();
-        nbt.putString(KEY, name());
-        stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
-        if (ability != null) {
-            stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-                    Text.literal(ability).styled(s -> s.withColor(0x80E0FF).withItalic(false)))));
-        }
+        ItemStack stack = new ItemStack(item());
         if (rank >= 1) {
             enchant(w, stack, Enchantments.UNBREAKING, rank);
-            boolean armor = name().contains("CHEST") || name().contains("BOOTS") || name().contains("HELMET")
-                    || this == FIRE_LAYER || this == GUARD_LAYER || this == SIGHT;
-            if (armor) enchant(w, stack, Enchantments.PROTECTION, rank);
+            if (item() instanceof ArmorItem) enchant(w, stack, Enchantments.PROTECTION, rank);
             else if (this == BOW) enchant(w, stack, Enchantments.POWER, 2);
             else enchant(w, stack, Enchantments.SHARPNESS, rank + (rank == 3 ? 2 : 0));
         }

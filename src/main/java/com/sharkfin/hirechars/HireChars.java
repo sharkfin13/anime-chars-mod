@@ -53,6 +53,7 @@ public class HireChars implements ModInitializer {
                 .icon(() -> new ItemStack(EMBLEMS.get(Chara.HAIME)))
                 .entries((context, entries) -> {
                     for (Chara c : Chara.values()) entries.add(EMBLEMS.get(c));
+                    for (Gear g : Gear.values()) entries.add(g.item());
                 })
                 .build());
 
@@ -175,6 +176,7 @@ public class HireChars implements ModInitializer {
         boolean inRoom = p.getWorld().getRegistryKey() == Room.KEY;
         if (!inRoom && ready[1] > now) return;
         if (!Room.select(p, ids)) return;
+        Show.cast(p, c, 1);
         if (!inRoom) ready[1] = now + c.cooldownSeconds[1] * 20L;
         sync(p);
     }
@@ -191,7 +193,10 @@ public class HireChars implements ModInitializer {
         long[] ready = cooldowns(p.getUuid(), c);
         // 切り取り: 切り取った相手がいれば前に出す。しゃがみ+Gはいつでも選択画面
         if (c == Chara.CHAISU && slot == 1) {
-            if (!p.isSneaking() && Room.release(p)) return;
+            if (!p.isSneaking() && Room.release(p)) {
+                Show.cast(p, c, slot);
+                return;
+            }
             if (p.getWorld().getRegistryKey() == Room.KEY || ready[slot] <= now) {
                 ServerPlayNetworking.send(p, new Net.OpenCopy(1));
             }
@@ -199,6 +204,7 @@ public class HireChars implements ModInitializer {
         }
         if (ready[slot] > now) return;
         if (!Skills.use(p, c, slot)) return;
+        Show.cast(p, c, slot);
         ready[slot] = now + c.cooldownSeconds[slot] * 20L;
         p.sendMessage(Text.literal("≪ " + c.skills[slot] + " ≫").withColor(c.color), true);
         if (slot == 3) {
