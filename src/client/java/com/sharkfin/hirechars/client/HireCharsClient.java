@@ -12,6 +12,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -19,6 +20,10 @@ public class HireCharsClient implements ClientModInitializer {
     private static final String[] KEY_NAMES = {"skill1", "skill2", "skill3", "ult"};
     private static final int[] DEFAULT_KEYS = {GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B};
     private final KeyBinding[] keys = new KeyBinding[4];
+    // もう一つの使い方: 切り替えキーでスキルを選んで、発動キーで使う
+    private static KeyBinding switchKey;
+    private static KeyBinding useKey;
+    private static int selected;
 
     private static int chara = -1;
     private static final int[] cooldown = new int[4];
@@ -30,10 +35,21 @@ public class HireCharsClient implements ClientModInitializer {
         for (int i = 0; i < 4; i++) {
             keys[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars." + KEY_NAMES[i], InputUtil.Type.KEYSYM, DEFAULT_KEYS[i], "category.hirechars"));
         }
+        switchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.switch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, "category.hirechars"));
+        useKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.use", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.hirechars"));
         SelectScreen.register();
         BowModels.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             CommandInput.tick(client);
+            while (switchKey.wasPressed()) {
+                if (client.player == null || chara < 0) continue;
+                // しゃがみながらだと逆回り
+                selected = (selected + (client.player.isSneaking() ? 3 : 1)) % 4;
+                client.player.sendMessage(Text.literal("▶ " + Chara.values()[chara].skills[selected]).withColor(Chara.values()[chara].color), true);
+            }
+            while (useKey.wasPressed()) {
+                if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(selected));
+            }
             for (int i = 0; i < 4; i++) {
                 if (cooldown[i] > 0 && !client.isPaused()) cooldown[i]--;
                 while (keys[i].wasPressed()) {
@@ -71,7 +87,7 @@ public class HireCharsClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
     }
 
-    private static void render(DrawContext ctx) {
+    private void render(DrawContext ctx) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
         Chara[] all = Chara.values();
@@ -83,14 +99,22 @@ public class HireCharsClient implements ClientModInitializer {
             int x = 6;
             int y = height - 74;
             ctx.fill(x - 3, y - 14, x + 130, y + 62, 0x90000000);
-            ctx.drawTextWithShadow(client.textRenderer, c.label, x, y - 10, 0xFF000000 | c.color);
-            String[] keyLabels = {"R", "G", "V", "B"};
+            String hint = c.label + "  " + switchKey.getBoundKeyLocalizedText().getString() + "=切替 "
+                    + useKey.getBoundKeyLocalizedText().getString() + "=発動";
+            ctx.drawTextWithShadow(client.textRenderer, hint, x, y - 10, 0xFF000000 | c.color);
+            // キー設定を変えても表示が合うようにする
+            String[] keyLabels = new String[4];
+            for (int i = 0; i < 4; i++) keyLabels[i] = keys[i].getBoundKeyLocalizedText().getString();
             for (int i = 0; i < 4; i++) {
                 int row = y + i * 15;
                 int total = c.cooldownSeconds[i] * 20;
                 int filled = 124 * (total - Math.min(cooldown[i], total)) / total;
                 ctx.fill(x, row + 11, x + filled, row + 13, 0xFF000000 | c.color);
                 String text = keyLabels[i] + " " + c.skills[i] + (cooldown[i] > 0 ? " " + ((cooldown[i] + 19) / 20) : "");
+                if (i == selected) {
+                    ctx.fill(x - 3, row - 1, x - 1, row + 13, 0xFF000000 | c.color);
+                    text = "▶" + text;
+                }
                 ctx.drawTextWithShadow(client.textRenderer, text, x, row + 1, cooldown[i] > 0 ? 0xFF808080 : 0xFFFFE080);
             }
         }

@@ -80,6 +80,11 @@ public final class CommandBook {
                 .append(ink("本をもう一冊:\n", 0x606060)).append(command("/hire 本", 0x505050));
         pages.add(RawFilteredPair.of(index));
 
+        pages.add(RawFilteredPair.of(ink("使い方は2通り\n\n", 0x303030)
+                .append(ink("①1スキル1キー\nR・G・V・B\n\n", 0x202020))
+                .append(ink("②切り替えて発動\nZで選ぶ\nXで発動\nしゃがみ+Zで逆回り\n\n", 0x202020))
+                .append(ink("キーは設定の「操作」で変えられる", 0x606060))));
+
         String[] keys = {"R", "G", "V", "B"};
         for (Chara c : Chara.values()) {
             MutableText page = ink(c.label + "\n", INK[c.ordinal()]).append(ink(c.title + "\n\n", 0x606060));
