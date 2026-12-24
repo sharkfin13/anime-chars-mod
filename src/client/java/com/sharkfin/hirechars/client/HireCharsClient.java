@@ -2,6 +2,7 @@ package com.sharkfin.hirechars.client;
 
 import com.sharkfin.hirechars.Chara;
 import com.sharkfin.hirechars.Net;
+import com.sharkfin.hirechars.Room;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -30,11 +31,18 @@ public class HireCharsClient implements ClientModInitializer {
         for (int i = 0; i < 4; i++) {
             keys[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars." + KEY_NAMES[i], InputUtil.Type.KEYSYM, DEFAULT_KEYS[i], "category.hirechars"));
         }
+        SelectScreen.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (int i = 0; i < 4; i++) {
                 if (cooldown[i] > 0 && !client.isPaused()) cooldown[i]--;
                 while (keys[i].wasPressed()) {
-                    if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(i));
+                    if (client.player == null || chara < 0) continue;
+                    if (chara == Chara.CHAISU.ordinal() && i == 1) {
+                        boolean inRoom = client.player.getWorld().getRegistryKey() == Room.KEY;
+                        if (client.currentScreen == null && (cooldown[1] == 0 || inRoom)) client.setScreen(new SelectScreen());
+                    } else {
+                        ClientPlayNetworking.send(new Net.Cast(i));
+                    }
                 }
             }
         });

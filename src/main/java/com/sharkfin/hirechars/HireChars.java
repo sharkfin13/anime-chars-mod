@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -26,6 +27,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -48,6 +50,10 @@ public class HireChars implements ModInitializer {
                 .build());
 
         ServerPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (payload, context) -> cast(context.player(), payload.slot()));
+        ServerPlayNetworking.registerGlobalReceiver(Net.Select.ID, (payload, context) -> select(context.player(), payload.ids()));
+        // 専用部屋の壁や床は壊せない
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) ->
+                world.getRegistryKey() != Room.KEY || player.isCreative());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.getPlayer()));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             Chara c = charaOf(oldPlayer);
@@ -57,7 +63,10 @@ public class HireChars implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Tasks.tick();
-            for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) passive(p);
+            for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) {
+                passive(p);
+                Room.tick(p);
+            }
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             Skills.removeAllDecoys();
@@ -126,6 +135,19 @@ public class HireChars implements ModInitializer {
             for (int i = 0; i < 4; i++) left[i] = (int) Math.max(0, ready[i] - now);
         }
         ServerPlayNetworking.send(p, new Net.State(c == null ? -1 : c.ordinal(), left[0], left[1], left[2], left[3]));
+    }
+
+    private static void select(ServerPlayerEntity p, List<Integer> ids) {
+        Chara c = charaOf(p);
+        if (c != Chara.CHAISU || !p.isAlive() || p.isSpectator()) return;
+        long now = p.server.getTicks();
+        long[] ready = cooldowns(p.getUuid(), c);
+        // 専用部屋の中ではすぐ使える
+        boolean inRoom = p.getWorld().getRegistryKey() == Room.KEY;
+        if (!inRoom && ready[1] > now) return;
+        if (!Room.select(p, ids)) return;
+        if (!inRoom) ready[1] = now + c.cooldownSeconds[1] * 20L;
+        sync(p);
     }
 
     private static void cast(ServerPlayerEntity p, int slot) {

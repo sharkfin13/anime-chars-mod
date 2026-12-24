@@ -142,43 +142,9 @@ public final class Skills {
                 Fx.sound(p, "entity.player.attack.sweep", 1f, 1.4f);
                 Fx.sound(p, "block.amethyst_block.chime", 1.5f, 1.2f);
             }
+            // 範囲選択は画面で囲んで使う (Room.java)
             case 1 -> {
-                Vec3d center = p.getPos().add(p.getRotationVector().multiply(1, 0, 1).normalize().multiply(6)).add(0, 1, 0);
-                List<LivingEntity> selected = enemies(p, center, 5);
-                if (selected.isEmpty()) return noTarget(p);
-                for (LivingEntity e : selected) {
-                    effect(e, StatusEffects.LEVITATION, 30, 1);
-                    effect(e, StatusEffects.SLOWNESS, 80, 4);
-                    effect(e, StatusEffects.GLOWING, 80, 0);
-                }
-                Tasks.run(age -> {
-                    if (age % 5 == 0) {
-                        for (LivingEntity e : selected) {
-                            if (!e.isAlive()) continue;
-                            Box b = e.getBoundingBox().expand(0.25);
-                            for (double y : new double[]{b.minY, b.maxY}) {
-                                for (double t = 0; t <= 1; t += 0.25) {
-                                    for (Vec3d v : new Vec3d[]{
-                                            new Vec3d(b.minX + (b.maxX - b.minX) * t, y, b.minZ), new Vec3d(b.minX + (b.maxX - b.minX) * t, y, b.maxZ),
-                                            new Vec3d(b.minX, y, b.minZ + (b.maxZ - b.minZ) * t), new Vec3d(b.maxX, y, b.minZ + (b.maxZ - b.minZ) * t)}) {
-                                        Fx.spawn(w, Fx.dust(0x50C8FF, 0.6f), v, 1, 0, 0);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // 選択解除のときに叩き落とす
-                    if (age == 45) {
-                        for (LivingEntity e : selected) {
-                            if (!e.isAlive()) continue;
-                            hit(p, e, 7);
-                            push(e, new Vec3d(0, -1.2, 0));
-                        }
-                        Fx.sound(p, "block.anvil.land", 0.6f, 1.5f);
-                    }
-                    return age < 45;
-                });
-                Fx.sound(p, "ui.button.click", 1f, 1.5f);
+                return false;
             }
             case 2 -> {
                 int pick = w.random.nextInt(4);
