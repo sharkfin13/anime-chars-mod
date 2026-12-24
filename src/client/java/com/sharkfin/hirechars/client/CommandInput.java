@@ -54,6 +54,6 @@ final class CommandInput {
         ctx.drawCenteredTextWithShadow(text, "コマンド入力  " + typed, width / 2, y + 8, 0xFFFFE080);
         ctx.drawCenteredTextWithShadow(text, "↓=しゃがみ ●=右クリック", width / 2, y + 21, 0xFFC0C0C0);
         ctx.drawCenteredTextWithShadow(text, "↓↓打ち上げ ↓●火の弾", width / 2, y + 33, 0xFFE0C0FF);
-        ctx.drawCenteredTextWithShadow(text, "●●突進", width / 2, y + 45, 0xFFE0C0FF);
+        ctx.drawCenteredTextWithShadow(text, "●●突進  順につなぐと必殺", width / 2, y + 45, 0xFFE0C0FF);
     }
 }

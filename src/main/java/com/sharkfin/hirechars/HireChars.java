@@ -99,6 +99,7 @@ public class HireChars implements ModInitializer {
             Clipboard.clear();
             COOLDOWNS.clear();
             COMMAND_WINDOW.clear();
+            COMBOS.clear();
         });
         // 取り残された分身は読み込み時に消す
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
@@ -197,11 +198,39 @@ public class HireChars implements ModInitializer {
         if (c != Chara.HAISE || until == null || until < now || code < 0 || code > 3 || !p.isAlive() || p.isSpectator()) return;
         long[] ready = cooldowns(p.getUuid(), c);
         if (ready[0] > now) return;
-        if (!Skills.command(p, code)) return;
+        Combo combo = COMBOS.get(p.getUuid());
+        boolean linked = combo != null && combo.until >= now && combo.last != code;
+        int count = linked ? combo.count + 1 : 1;
+        // 打ち上げ → 火の弾 → 突進 の順につなぐと必殺
+        boolean finisher = linked && code == 3 && combo.last == 1 && combo.before == 0;
+        // 同じ技の連打はコンボにならず、待ち時間も長い
+        boolean repeated = combo != null && combo.until >= now && combo.last == code;
+        if (!Skills.command(p, code, 1f + 0.25f * (Math.min(count, 5) - 1), count > 1)) {
+            COMBOS.remove(p.getUuid());
+            return;
+        }
         Show.cast(p, c, 0);
-        ready[0] = now + c.cooldownSeconds[0] * 20L;
+        if (finisher) {
+            Skills.finisher(p);
+            COMBOS.remove(p.getUuid());
+            ready[0] = now + 100;
+        } else if (count >= 5) {
+            p.sendMessage(Text.literal("5 COMBO!! MAX").withColor(0xFFD030), true);
+            COMBOS.remove(p.getUuid());
+            ready[0] = now + 100;
+        } else {
+            COMBOS.put(p.getUuid(), new Combo(count, code, linked ? combo.last : -1, now + 100));
+            if (count > 1) p.sendMessage(Text.literal(count + " COMBO!").withColor(0x30F0FF), true);
+            ready[0] = now + (repeated ? c.cooldownSeconds[0] * 20L : 10);
+        }
         sync(p);
     }
+
+    /** コンボの状態。last は直前の技、before はその前の技 */
+    private record Combo(int count, int last, int before, long until) {
+    }
+
+    private static final java.util.Map<UUID, Combo> COMBOS = new java.util.HashMap<>();
 
     private static void cast(ServerPlayerEntity p, int slot) {
         Chara c = charaOf(p);

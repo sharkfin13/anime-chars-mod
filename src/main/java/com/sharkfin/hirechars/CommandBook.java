@@ -92,7 +92,7 @@ public final class CommandBook {
                 page.append(ink(keys[i] + " " + c.skills[i] + "\n", 0x202020));
             }
             if (c == Chara.CHAISU) page.append(ink("しゃがみ+Rで色変え\n", 0x606060));
-            if (c == Chara.HAISE) page.append(ink("R: ↓=しゃがみ ●=右\n↓↓打上 ↓●火 ●●突進\n", 0x606060));
+            if (c == Chara.HAISE) page.append(ink("R: ↓=しゃがみ ●=右\n↓↓打上 ↓●火 ●●突進\nこの順で必殺コンボ\n", 0x606060));
             page.append("\n").append(command("/hire " + c.label, INK[c.ordinal()]));
             pages.add(RawFilteredPair.of(page));
         }

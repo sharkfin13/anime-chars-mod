@@ -486,13 +486,13 @@ public final class Skills {
     // ───────── はいせ(読書ゲーマー) ─────────
 
     /** コマンド。入力の番号: 0=しゃがみ2回, 1=しゃがみ→右, 2=右→しゃがみ, 3=右2回 */
-    static boolean command(ServerPlayerEntity p, int code) {
+    static boolean command(ServerPlayerEntity p, int code, float power, boolean homing) {
         ServerWorld w = p.getServerWorld();
         switch (code) {
             case 0 -> {
                 p.sendMessage(Text.literal("↓↓ 打ち上げ!").withColor(0xC070FF), true);
                 for (LivingEntity e : enemies(p, p.getPos(), 5)) {
-                    hit(p, e, 6);
+                    hit(p, e, 6 * power);
                     push(e, new Vec3d(0, 1.1, 0));
                     Show.arrowUp(w, e.getPos(), Vec3d.fromPolar(0, p.getYaw() + 90));
                 }
@@ -501,15 +501,19 @@ public final class Skills {
             case 1 -> {
                 p.sendMessage(Text.literal("↓● 火の弾!").withColor(0xC070FF), true);
                 Vec3d dir = p.getRotationVector().multiply(1.2);
+                // コンボ中の火の弾は、近い敵を自動で追いかける(打ち上げた敵に当てられる)
+                LivingEntity target = homing ? enemies(p, p.getPos(), 14).stream()
+                        .min(Comparator.comparingDouble(e -> e.squaredDistanceTo(p))).orElse(null) : null;
                 Vec3d[] at = {p.getEyePos()};
                 Tasks.run(age -> {
-                    Vec3d next = at[0].add(dir);
+                    Vec3d next = at[0].add(target != null && target.isAlive()
+                            ? target.getBoundingBox().getCenter().subtract(at[0]).normalize().multiply(1.2) : dir);
                     Fx.spawn(w, ParticleTypes.FLAME, next, 12, 0.25, 0.02);
                     Show.polygon(w, Fx.dust(0xB060FF, 0.8f), next, Vec3d.fromPolar(0, p.getYaw() + 90), 0.55, 6, age * 0.6);
                     List<LivingEntity> touched = enemies(p, next, 1.1);
                     if (!touched.isEmpty()) {
                         touched.get(0).setOnFireFor(4);
-                        hit(p, touched.get(0), 9);
+                        hit(p, touched.get(0), 9 * power);
                         return false;
                     }
                     at[0] = next;
@@ -528,7 +532,7 @@ public final class Skills {
                     Show.polygon(w, Fx.dust(0x30F0FF, 0.9f), p.getPos().add(0, 1, 0), Vec3d.fromPolar(0, p.getYaw() + 90), 1.1, 6, 0);
                     for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), 2)) {
                         if (done.add(e)) {
-                            hit(p, e, 9);
+                            hit(p, e, 9 * power);
                             knock(p.getPos(), e, 1.0, 0.5);
                         }
                     }
@@ -543,6 +547,20 @@ public final class Skills {
             }
         }
         return true;
+    }
+
+    /** コンボの必殺: まわりの敵全員に光の剣 */
+    static void finisher(ServerPlayerEntity p) {
+        Tasks.later(10, () -> {
+            for (LivingEntity e : enemies(p, p.getPos(), 8)) {
+                Show.dataSword(p.getServerWorld(), e.getBoundingBox().getCenter(), Vec3d.fromPolar(0, p.getYaw() + 90));
+                hit(p, e, 20);
+                knock(p.getPos(), e, 1.4, 0.6);
+            }
+            Show.comboBurst(p);
+            p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("FINISH!").withColor(0x30F0FF)));
+            Fx.sound(p, "entity.generic.explode", 1f, 1.5f);
+        });
     }
 
     private static void scale(LivingEntity e, double amount, int ticks) {
