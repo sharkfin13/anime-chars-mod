@@ -266,36 +266,53 @@ public final class Show {
         }
     }
 
-    // ───────── はいせ: ルーン・本・コントローラーのボタン ─────────
+    // ───────── はいせ: ゲームのコマンド・バグ・ハック・攻略本 ─────────
     private static void haise(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
         ParticleEffect purple = fade(0xE0A0FF, 0x401080, 1.1f);
-        Fx.spawn(w, ParticleTypes.ENCHANT, p.getPos().add(0, 2.2, 0), 80, 0.6, 1.2);
-        spiral(p, purple, 2, 0.9, slot == 3 ? 50 : 14);
-        // 〇×□△の代わりに色の付いた4つのボタンが回る
-        Tasks.run(age -> {
-            int[] colors = {0x40E060, 0xFF4060, 0x4090FF, 0xFFD030};
-            for (int i = 0; i < 4; i++) {
-                Fx.spawn(w, Fx.dust(colors[i], 1.8f), around(p.getPos(), age * 0.25 + i * Math.PI / 2, 1.4, 1.2), 2, 0.04, 0);
+        ParticleEffect green = Fx.dust(0x40FF80, 1f);
+        switch (slot) {
+            case 0 -> {
+                // 〇×□△の代わりに色の付いた4つのボタンが回る
+                Tasks.run(age -> {
+                    int[] colors = {0x40E060, 0xFF4060, 0x4090FF, 0xFFD030};
+                    for (int i = 0; i < 4; i++) {
+                        Fx.spawn(w, Fx.dust(colors[i], 1.8f), around(p.getPos(), age * 0.45 + i * Math.PI / 2, 1.3, 1.2), 2, 0.04, 0);
+                    }
+                    return age < 10;
+                });
+                wave(w, purple, p.getPos().add(0, 0.1, 0), 2.5, 5, 0);
             }
-            return age < (slot == 3 ? 40 : 12);
-        });
-        if (slot == 1 || slot == 3) {
-            // 舞い散るページ
-            for (int i = 0; i < 10; i++) {
-                double a = Math.PI * 2 * i / 10;
-                frame(w, Fx.dust(0xF0E0B0, 0.6f), around(p.getPos(), a, 1.9, 0.8 + (i % 3) * 0.5),
-                        new Vec3d(-Math.sin(a), 0, Math.cos(a)), 0.22);
-            }
-        }
-        if (slot == 3) {
-            clockFinale(p);
-            // 大きな一時停止マーク
-            Vec3d up = p.getPos().add(0, 3.6, 0);
-            for (int s = -1; s <= 1; s += 2) {
-                for (double x = 0.25; x <= 0.65; x += 0.2) {
-                    Fx.line(w, Fx.dust(0xC070FF, 1.6f), up.add(sideOf(p).multiply(x * s)), up.add(sideOf(p).multiply(x * s)).add(0, 1.5, 0));
+            case 1 -> Tasks.run(age -> {
+                // ずれた四角い欠片がちらつく
+                if (age % 2 == 0) {
+                    for (int i = 0; i < 7; i++) {
+                        Vec3d at = front(p, 2 + Math.random() * 3).add((Math.random() - 0.5) * 3, Math.random() * 1.6 - 0.8, (Math.random() - 0.5) * 3);
+                        frame(w, Fx.dust(i % 2 == 0 ? 0xFF20C0 : 0x20FFE0, 0.8f), at, sideOf(p), 0.1 + Math.random() * 0.25);
+                    }
                 }
+                return age < 20;
+            });
+            case 2 -> {
+                Fx.spawn(w, ParticleTypes.ENCHANT, p.getPos().add(0, 2.2, 0), 60, 0.6, 1.2);
+                spiral(p, green, 3, 0.9, 18);
+                for (int i = 1; i <= 3; i++) frame(w, green, front(p, i * 0.9), sideOf(p), 0.2 + i * 0.12);
+            }
+            default -> {
+                Fx.spawn(w, ParticleTypes.ENCHANT, p.getPos().add(0, 2.2, 0), 120, 0.8, 1.2);
+                spiral(p, purple, 2, 0.9, 60);
+                // まわりを本のページが回る
+                Tasks.run(age -> {
+                    if (age % 3 == 0) {
+                        for (int i = 0; i < 6; i++) {
+                            double a = Math.PI * 2 * i / 6 + age * 0.08;
+                            frame(w, Fx.dust(0xF0E0B0, 0.6f), around(p.getPos(), a, 1.9, 0.9 + (i % 3) * 0.5),
+                                    new Vec3d(-Math.sin(a), 0, Math.cos(a)), 0.22);
+                        }
+                    }
+                    return age < 30;
+                });
+                Tasks.later(75, () -> clearFinale(p));
             }
         }
     }
@@ -391,30 +408,20 @@ public final class Show {
         });
     }
 
-    /** はいせ: 空に巨大な時計の魔法陣が出て、針が止まる */
-    private static void clockFinale(ServerPlayerEntity p) {
+    /** はいせ: 空に大きなチェックマークと、金色の紙吹雪 */
+    private static void clearFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        Vec3d sky = p.getPos().add(0, 5, 0);
-        ParticleEffect purple = Fx.dust(0xC070FF, 1.8f);
+        Vec3d sky = p.getPos().add(0, 3.8, 0);
+        Vec3d side = sideOf(p);
+        ParticleEffect gold = Fx.dust(0xFFD030, 2f);
         Tasks.run(age -> {
-            if (age % 6 == 0) {
-                Fx.ring(w, purple, sky, 6);
-                Fx.ring(w, purple, sky, 5.2);
-                for (int i = 0; i < 12; i++) {
-                    double a = i * Math.PI / 6;
-                    Fx.line(w, purple, around(sky, a, 4.4, 0), around(sky, a, 5.2, 0));
-                }
-                // 最初の1秒だけ針が回り、そのあと止まる
-                double turn = Math.min(age, 20) * 0.45;
-                Fx.line(w, purple, sky, around(sky, turn, 4, 0));
-                Fx.line(w, purple, sky, around(sky, turn / 12 - 1.2, 2.5, 0));
+            if (age % 5 == 0) {
+                Fx.line(w, gold, sky.add(side.multiply(1.6)).add(0, 0.6, 0), sky.add(side.multiply(0.5)).add(0, -0.4, 0));
+                Fx.line(w, gold, sky.add(side.multiply(0.5)).add(0, -0.4, 0), sky.add(side.multiply(-1.8)).add(0, 1.6, 0));
+                Fx.ring(w, Fx.dust(0xC070FF, 1.6f), p.getPos().add(0, 0.2, 0), 2 + age * 0.2);
             }
-            for (int i = 0; i < 6 && age > 20; i++) {
-                // 空中で止まった文字
-                if (age % 10 == 0) Fx.spawn(w, ParticleTypes.ENCHANT, around(p.getPos(), i * 1.05 + age, 3.5, 2), 6, 0.2, 0);
-            }
-            return age < 100;
+            return age < 20;
         });
-        Fx.sound(p, "block.end_portal.spawn", 0.5f, 1.8f);
+        Fx.spawn(w, ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 2, 0), 100, 0.6, 0.5);
     }
 }

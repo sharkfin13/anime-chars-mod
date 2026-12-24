@@ -11,7 +11,7 @@ final class ScreenFx {
             750, 1200, 1400, 1800,
             450, 700, 1100, 2800,
             450, 900, 1600, 2800,
-            500, 1100, 1100, 5000};
+            600, 1200, 1100, 4200};
 
     private static long start;
     private static int current = -1;
@@ -216,25 +216,22 @@ final class ScreenFx {
                 }
             }
             // ── はいせ ──
-            case 16 -> { // ルーンの紋が3つ弾ける
-                for (int i = 0; i < 3; i++) {
-                    float grow = Math.max(0f, t * 1.8f - i * 0.25f);
-                    if (grow <= 0f) continue;
-                    int px = cx + (i - 1) * w / 4;
-                    int r = (int) (8 + grow * 26);
-                    for (int s = 0; s < 6; s++) ray(ctx, px, cy, s * 60 + ms * 0.2f, r - 3, r + 5, 3, argb(a * 0.8f, 0xC070FF));
-                    outline(ctx, px - r / 2, cy - r / 2, r, r, 1, argb(a * 0.6f, 0xE0C0FF));
+            case 16 -> { // コマンド成立: 矢じるし型の光が横に走る
+                int x = (int) (t * w * 1.3f) - 40;
+                for (int i = 0; i < 4; i++) {
+                    ray(ctx, x - i * 22, cy + h / 4, 145, 0, 26, 7, argb(a * (1f - i * 0.2f), 0xC070FF));
+                    ray(ctx, x - i * 22, cy + h / 4, 215, 0, 26, 7, argb(a * (1f - i * 0.2f), 0xC070FF));
                 }
             }
-            case 17 -> { // 本のページが左右にめくれる
-                for (int i = 0; i < 4; i++) {
-                    float turn = Math.min(1f, Math.max(0f, t * 2.2f - i * 0.28f));
-                    if (turn <= 0f || turn >= 1f) continue;
-                    int edge = (int) (w - turn * w);
-                    box(ctx, edge, h / 10, (int) (w * 0.12f * Math.sin(turn * Math.PI)) + 2, h * 4 / 5, argb(0.4f, 0xF4E8C0));
+            case 17 -> { // バグ: 画面に色のずれた四角が乱れる
+                int seed = (int) (ms / 70);
+                for (int i = 0; i < 22; i++) {
+                    int n = seed * 31 + i * 97;
+                    int x = (n * 53 % 997) * w / 997;
+                    int y = (n * 29 % 991) * h / 991;
+                    int color = i % 3 == 0 ? 0xFF20C0 : i % 3 == 1 ? 0x20FFE0 : 0x101010;
+                    box(ctx, x, y, 8 + n % 60, 2 + n % 7, argb(a * 0.75f, color));
                 }
-                box(ctx, 0, 0, 6, h, argb(a, 0x8040C0));
-                box(ctx, w - 6, 0, 6, h, argb(a, 0x8040C0));
             }
             case 18 -> { // ゲームのハック画面: 走査線とコマンドの帯
                 for (int y = (int) (ms / 25 % 6); y < h; y += 6) box(ctx, 0, y, w, 1, argb(a * 0.22f, 0x40FF80));
@@ -249,15 +246,25 @@ final class ScreenFx {
                             argb(a * (on ? 1f : 0.6f), buttons[i]));
                 }
             }
-            default -> { // 映画の黒帯と一時停止マーク、時間が止まった紫の画面
-                float fade = Math.min(1f, (1f - t) * 8f);
-                int bar = (int) (h * 0.12f * Math.min(1f, t * 14f));
-                box(ctx, 0, 0, w, h, argb(fade * 0.2f, 0x6030A0));
-                box(ctx, 0, 0, w, bar, argb(fade, 0x000000));
-                box(ctx, 0, h - bar, w, bar, argb(fade, 0x000000));
-                float mark = ms < 900 ? 1f : 0.45f;
-                box(ctx, cx - 26, h / 4 - 22, 16, 44, argb(fade * mark, 0xE0C0FF));
-                box(ctx, cx + 10, h / 4 - 22, 16, 44, argb(fade * mark, 0xE0C0FF));
+            default -> { // 攻略本が開いてチェックが並び、最後に金の集中線
+                float open = Math.min(1f, t * 8f);
+                if (ms < 3500) {
+                    int bw = (int) (w * 0.2f * open);
+                    box(ctx, 8, h / 5, bw, h / 2, argb(0.75f, 0xF4E8C0));
+                    outline(ctx, 8, h / 5, bw, h / 2, 2, argb(0.9f, 0x8040C0));
+                    for (int i = 0; i < 6; i++) {
+                        int y = h / 5 + 10 + i * h / 14;
+                        box(ctx, 22, y, bw * 2 / 3, 3, argb(0.8f, 0x6030A0));
+                        if (ms > 1500 + i * 250) {
+                            ray(ctx, 14, y + 2, 45, -5, 0, 3, argb(1f, 0x20C040));
+                            ray(ctx, 14, y + 2, -45, 0, 9, 3, argb(1f, 0x20C040));
+                        }
+                    }
+                } else {
+                    for (int i = 0; i < 40; i++) {
+                        ray(ctx, cx, cy, i * 9 + ms * 0.03f, (int) (diagonal * 0.5f), (int) diagonal + 10, 4, argb(a * 0.7f, i % 2 == 0 ? 0xFFD030 : 0xC070FF));
+                    }
+                }
             }
         }
     }
