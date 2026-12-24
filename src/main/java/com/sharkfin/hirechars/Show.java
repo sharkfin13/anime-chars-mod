@@ -11,25 +11,16 @@ import org.joml.Vector3f;
 
 /** 能力を使ったときの演出 (モーションとエフェクト) */
 public final class Show {
-    // モーションの番号 (クライアントの Poses と合わせる)
-    private static final int SLASH = 0, THRUST = 1, POINT_UP = 2, ULT = 3, DASH = 4, CROSS = 5, THROW = 6;
-    private static final int[][] POSES = {
-            {SLASH, THRUST, POINT_UP, ULT},   // 茶椅子
-            {DASH, CROSS, CROSS, ULT},        // ハム
-            {THROW, DASH, POINT_UP, ULT},     // ハイメ
-            {DASH, CROSS, THRUST, ULT},       // ギン
-            {THRUST, POINT_UP, THRUST, ULT},  // はいせ
-    };
     private static final int[] RAINBOW = {0xFF3030, 0xFF9020, 0xFFE020, 0x40E040, 0x30B0FF, 0x5050FF, 0xC050FF};
 
     static void cast(ServerPlayerEntity p, Chara c, int slot) {
         ServerWorld w = p.getServerWorld();
+        // モーションと画面の演出は スキルごとに別の番号 (キャラ×4 + スキル)
         for (ServerPlayerEntity other : w.getPlayers()) {
             if (other.squaredDistanceTo(p) < 64 * 64) {
-                ServerPlayNetworking.send(other, new Net.Anim(p.getId(), c.ordinal(), POSES[c.ordinal()][slot]));
+                ServerPlayNetworking.send(other, new Net.Anim(p.getId(), c.ordinal(), c.ordinal() * 4 + slot));
             }
         }
-        circle(p, c, slot == 3 ? 4.0 : 1.6, slot == 3 ? 36 : 12);
         switch (c) {
             case CHAISU -> chaisu(p, slot);
             case HAM -> ham(p, slot);
@@ -37,7 +28,6 @@ public final class Show {
             case GIN -> gin(p, slot);
             case HAISE -> haise(p, slot);
         }
-        if (slot == 3) finale(p, c);
     }
 
     private static ParticleEffect fade(int from, int to, float size) {
@@ -54,29 +44,6 @@ public final class Show {
 
     private static Vec3d around(Vec3d center, double angle, double radius, double height) {
         return center.add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-    }
-
-    /** 足元で回る魔法陣。キャラごとに中の図形の角の数が違う */
-    private static void circle(ServerPlayerEntity p, Chara c, double radius, int life) {
-        ServerWorld w = p.getServerWorld();
-        Vec3d center = p.getPos().add(0, 0.12, 0);
-        int corners = new int[]{4, 8, 10, 3, 6}[c.ordinal()];
-        ParticleEffect main = Fx.dust(c.color, 0.8f);
-        Tasks.run(age -> {
-            if (age % 3 == 0) {
-                double grow = Math.min(1, (age + 3) / 8.0);
-                double r = radius * grow;
-                double turn = age * 0.12;
-                Fx.ring(w, main, center, r);
-                Fx.ring(w, main, center, r * 0.75);
-                for (int i = 0; i < corners; i++) {
-                    Vec3d a = around(center, turn + Math.PI * 2 * i / corners, r * 0.75, 0);
-                    Vec3d b = around(center, turn + Math.PI * 2 * (i + Math.max(1, corners / 3)) / corners, r * 0.75, 0);
-                    Fx.line(w, main, a, b);
-                }
-            }
-            return age < life;
-        });
     }
 
     /** 広がる衝撃波 */
@@ -182,6 +149,7 @@ public final class Show {
                     }
                     return age < 30;
                 });
+                Tasks.later(30, () -> rainbowFinale(p));
             }
         }
     }
@@ -220,6 +188,7 @@ public final class Show {
                     }
                     return age < 20;
                 });
+                quakeFinale(p);
             }
         }
     }
@@ -258,6 +227,7 @@ public final class Show {
                     }
                     return age < 40;
                 });
+                Tasks.later(40, () -> mushroomFinale(p));
             }
             default -> {
             }
@@ -292,6 +262,7 @@ public final class Show {
         if (slot == 3) {
             for (int i = 0; i < 6; i++) ghost(w, around(p.getPos(), i * Math.PI / 3, 2.5, 0), i * 60 + 90, blue);
             spiral(p, ParticleTypes.END_ROD, 2, 1.0, 30);
+            Tasks.later(48, () -> shatterFinale(p));
         }
     }
 
@@ -318,6 +289,7 @@ public final class Show {
             }
         }
         if (slot == 3) {
+            clockFinale(p);
             // 大きな一時停止マーク
             Vec3d up = p.getPos().add(0, 3.6, 0);
             for (int s = -1; s <= 1; s += 2) {
@@ -328,16 +300,121 @@ public final class Show {
         }
     }
 
-    /** 奥義の仕上げ: 光の柱と3重の衝撃波 */
-    private static void finale(ServerPlayerEntity p, Chara c) {
+    // ───────── 奥義の仕上げ (キャラごとに別) ─────────
+
+    /** 茶椅子: 頭上に大きな虹のアーチと虹色の輪 */
+    private static void rainbowFinale(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d side = sideOf(p);
+        Vec3d center = p.getPos();
+        Tasks.run(age -> {
+            if (age % 4 == 0) {
+                for (int i = 0; i < RAINBOW.length; i++) {
+                    double r = 4.5 - i * 0.28;
+                    for (double a = 0; a <= Math.PI; a += 0.09) {
+                        dot(w, Fx.dust(RAINBOW[i], 1.6f), center.add(side.multiply(Math.cos(a) * r)).add(0, Math.sin(a) * r, 0));
+                    }
+                }
+            }
+            return age < 24;
+        });
+        for (int i = 0; i < RAINBOW.length; i++) wave(w, Fx.dust(RAINBOW[i], 1.8f), center.add(0, 0.2, 0), 8, 12, i * 2);
+        Fx.spawn(w, ParticleTypes.TOTEM_OF_UNDYING, center.add(0, 1.5, 0), 120, 0.5, 0.6);
+        Fx.sound(p, "entity.player.levelup", 1f, 1.6f);
+    }
+
+    /** ハム: 地面が割れて赤い柱と岩が突き上がる */
+    private static void quakeFinale(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d center = p.getPos().add(0, 0.15, 0);
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI * 2 * i / 10;
+            crack(w, center, new Vec3d(Math.cos(a), 0, Math.sin(a)), Fx.dust(0xFF2010, 1.8f));
+        }
+        Tasks.run(age -> {
+            double r = 1.5 + age * 0.6;
+            for (int i = 0; i < 10; i++) {
+                Vec3d base = around(center, Math.PI * 2 * i / 10, r, 0);
+                for (double y = 0; y < 2.2 - age * 0.15; y += 0.4) {
+                    Fx.spawn(w, y < 0.8 ? Fx.dust(0x806040, 2f) : fade(0xFF3010, 0x200000, 2f), base.add(0, y, 0), 2, 0.15, 0);
+                }
+            }
+            return age < 9;
+        });
+        Fx.spawn(w, ParticleTypes.EXPLOSION_EMITTER, center, 1, 0, 0);
+        Fx.sound(p, "entity.warden.sonic_boom", 0.6f, 0.8f);
+    }
+
+    /** ハイメ: きのこ雲と色とりどりの花火 */
+    private static void mushroomFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Vec3d center = p.getPos();
-        Fx.spawn(w, ParticleTypes.FLASH, center.add(0, 1.5, 0), 1, 0, 0);
-        for (double y = 0; y < 9; y += 0.25) {
-            Fx.spawn(w, fade(c.color, 0xFFF0C0, 2.5f), center.add(0, y, 0), 4, 0.3, 0);
-            if (y % 1 == 0) Fx.spawn(w, ParticleTypes.END_ROD, center.add(0, y, 0), 3, 0.4, 0.04);
-        }
-        for (int i = 0; i < 3; i++) wave(w, Fx.dust(c.color, 1.8f), center.add(0, 0.3 + i * 0.6, 0), 9, 12, i * 5);
-        Fx.sound(p, "entity.lightning_bolt.thunder", 0.5f, 1.6f);
+        Tasks.run(age -> {
+            double top = Math.min(age, 14) * 0.5;
+            Fx.spawn(w, ParticleTypes.LARGE_SMOKE, center.add(0, top * 0.5, 0), 25, 0.35, 0.02);
+            for (int i = 0; i < 20; i++) {
+                Vec3d cap = around(center, Math.PI * 2 * i / 20, 1 + age * 0.18, top);
+                Fx.spawn(w, age % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, cap, 2, 0.3, 0.01);
+            }
+            if (age % 5 == 0) {
+                Vec3d sky = around(center, age * 1.7, 4, 5);
+                Fx.spawn(w, ParticleTypes.FIREWORK, sky, 40, 0.1, 0.25);
+                Fx.soundAt(w, sky, "entity.firework_rocket.blast", 1.5f, 1f);
+            }
+            return age < 25;
+        });
+    }
+
+    /** ギン: たくさんの残像が集まって、氷の欠片になって砕ける */
+    private static void shatterFinale(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d center = p.getPos();
+        ParticleEffect blue = fade(0xFFFFFF, 0x3080C0, 1f);
+        Tasks.run(age -> {
+            if (age < 12) {
+                if (age % 2 == 0) {
+                    for (int i = 0; i < 8; i++) {
+                        double a = i * Math.PI / 4;
+                        ghost(w, around(center, a, 5 - age * 0.42, 0), i * 45 + 90, blue);
+                    }
+                }
+                return true;
+            }
+            for (int i = 0; i < 24; i++) {
+                double a = Math.PI * 2 * i / 24;
+                Vec3d dir = new Vec3d(Math.cos(a), (i % 3) * 0.35, Math.sin(a));
+                Fx.line(w, blue, center.add(0, 1, 0).add(dir.multiply(1.5)), center.add(0, 1, 0).add(dir.multiply(4.5)));
+            }
+            Fx.spawn(w, ParticleTypes.SNOWFLAKE, center.add(0, 1, 0), 150, 1, 0.4);
+            Fx.sound(p, "block.glass.break", 2f, 0.6f);
+            return false;
+        });
+    }
+
+    /** はいせ: 空に巨大な時計の魔法陣が出て、針が止まる */
+    private static void clockFinale(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d sky = p.getPos().add(0, 5, 0);
+        ParticleEffect purple = Fx.dust(0xC070FF, 1.8f);
+        Tasks.run(age -> {
+            if (age % 6 == 0) {
+                Fx.ring(w, purple, sky, 6);
+                Fx.ring(w, purple, sky, 5.2);
+                for (int i = 0; i < 12; i++) {
+                    double a = i * Math.PI / 6;
+                    Fx.line(w, purple, around(sky, a, 4.4, 0), around(sky, a, 5.2, 0));
+                }
+                // 最初の1秒だけ針が回り、そのあと止まる
+                double turn = Math.min(age, 20) * 0.45;
+                Fx.line(w, purple, sky, around(sky, turn, 4, 0));
+                Fx.line(w, purple, sky, around(sky, turn / 12 - 1.2, 2.5, 0));
+            }
+            for (int i = 0; i < 6 && age > 20; i++) {
+                // 空中で止まった文字
+                if (age % 10 == 0) Fx.spawn(w, ParticleTypes.ENCHANT, around(p.getPos(), i * 1.05 + age, 3.5, 2), 6, 0.2, 0);
+            }
+            return age < 100;
+        });
+        Fx.sound(p, "block.end_portal.spawn", 0.5f, 1.8f);
     }
 }
