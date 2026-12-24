@@ -36,7 +36,7 @@ public class HireCharsClient implements ClientModInitializer {
             keys[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars." + KEY_NAMES[i], InputUtil.Type.KEYSYM, DEFAULT_KEYS[i], "category.hirechars"));
         }
         switchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.switch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, "category.hirechars"));
-        useKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.use", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.hirechars"));
+        useKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.use", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.hirechars"));
         SelectScreen.register();
         BowModels.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -148,7 +148,7 @@ public class HireChars implements ModInitializer {
     public static void select(ServerPlayerEntity p, Chara chara) {
         for (Chara c : Chara.values()) p.removeCommandTag(c.tag());
         p.addCommandTag(chara.tag());
-        p.sendMessage(Text.literal("【" + chara.label + "】" + chara.title + " になった! R・G・V・B、または Z で選んで X で能力").withColor(chara.color), false);
+        p.sendMessage(Text.literal("【" + chara.label + "】" + chara.title + " になった! R・G・V・B、または Z で選んで H で能力").withColor(chara.color), false);
         Fx.sound(p, "block.beacon.activate", 1f, 1.6f);
         Fx.burst(p.getServerWorld(), p.getPos().add(0, 1, 0), chara.color, 60, 0.6);
         sync(p);
