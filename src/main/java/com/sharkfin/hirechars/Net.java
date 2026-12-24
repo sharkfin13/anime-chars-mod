@@ -75,7 +75,20 @@ public final class Net {
         }
     }
 
+    /** 能力を使った人の動きと画面の光 */
+    public record Anim(int entity, int chara, int pose) implements CustomPayload {
+        public static final CustomPayload.Id<Anim> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "anim"));
+        public static final PacketCodec<RegistryByteBuf, Anim> CODEC = PacketCodec.tuple(
+                PacketCodecs.VAR_INT, Anim::entity, PacketCodecs.VAR_INT, Anim::chara, PacketCodecs.VAR_INT, Anim::pose, Anim::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(Anim.ID, Anim.CODEC);
         PayloadTypeRegistry.playC2S().register(CopySelect.ID, CopySelect.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenCopy.ID, OpenCopy.CODEC);
         PayloadTypeRegistry.playC2S().register(Select.ID, Select.CODEC);

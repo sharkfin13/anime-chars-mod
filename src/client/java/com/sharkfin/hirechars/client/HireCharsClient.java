@@ -13,6 +13,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.RotationAxis;
 import org.lwjgl.glfw.GLFW;
 
 public class HireCharsClient implements ClientModInitializer {
@@ -24,6 +25,9 @@ public class HireCharsClient implements ClientModInitializer {
     private static final int[] cooldown = new int[4];
     private static int cutinChara = -1;
     private static long cutinStart;
+    private static long flashStart;
+    private static int flashColor;
+    private static boolean flashBig;
 
     @Override
     public void onInitializeClient() {
@@ -31,6 +35,7 @@ public class HireCharsClient implements ClientModInitializer {
             keys[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars." + KEY_NAMES[i], InputUtil.Type.KEYSYM, DEFAULT_KEYS[i], "category.hirechars"));
         }
         SelectScreen.register();
+        BowModels.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (int i = 0; i < 4; i++) {
                 if (cooldown[i] > 0 && !client.isPaused()) cooldown[i]--;
@@ -48,6 +53,14 @@ public class HireCharsClient implements ClientModInitializer {
             cooldown[3] = s.cd4();
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> context.client().setScreen(new SelectScreen(o.unused() == 0)));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Anim.ID, (a, context) -> {
+            Poses.play(a.entity(), a.pose());
+            if (context.player() != null && a.entity() == context.player().getId() && a.chara() >= 0 && a.chara() < Chara.values().length) {
+                flashColor = Chara.values()[a.chara()].color;
+                flashBig = a.pose() == 3;
+                flashStart = System.currentTimeMillis();
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(Net.Cutin.ID, (c, context) -> {
             cutinChara = c.chara();
             cutinStart = System.currentTimeMillis();
@@ -55,8 +68,37 @@ public class HireCharsClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             chara = -1;
             cutinChara = -1;
+            Poses.clear();
         });
         HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
+    }
+
+    /** 画面のふちの光。奥義は集中線も出る */
+    private static void flash(DrawContext ctx, int width, int height) {
+        long t = System.currentTimeMillis() - flashStart;
+        long length = flashBig ? 1400 : 350;
+        if (t >= length) return;
+        float left = 1f - t / (float) length;
+        for (int i = 0; i < 10; i++) {
+            int color = ((int) (left * (110 - i * 11)) << 24) | flashColor;
+            int d = i * 3;
+            ctx.fill(d, d, width - d, d + 3, color);
+            ctx.fill(d, height - d - 3, width - d, height - d, color);
+            ctx.fill(d, d + 3, d + 3, height - d - 3, color);
+            ctx.fill(width - d - 3, d + 3, width - d, height - d - 3, color);
+        }
+        if (!flashBig) return;
+        float radius = (float) Math.hypot(width, height) / 2f;
+        for (int i = 0; i < 48; i++) {
+            float jitter = ((i * 37 + (int) (t / 60)) % 11) / 11f;
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(width / 2f, height / 2f, 0);
+            ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(i * 7.5f + jitter * 5f));
+            int from = (int) (radius * (0.55f + jitter * 0.25f));
+            int color = ((int) (left * 150) << 24) | (i % 3 == 0 ? 0xFFF0C0 : flashColor);
+            ctx.fill(from, 0, (int) radius + 10, 1 + i % 2, color);
+            ctx.getMatrices().pop();
+        }
     }
 
     private static void render(DrawContext ctx) {
@@ -82,6 +124,8 @@ public class HireCharsClient implements ClientModInitializer {
                 ctx.drawTextWithShadow(client.textRenderer, text, x, row + 1, cooldown[i] > 0 ? 0xFF808080 : 0xFFFFE080);
             }
         }
+
+        flash(ctx, width, height);
 
         // 奥義のカットイン
         if (cutinChara >= 0 && cutinChara < all.length) {
