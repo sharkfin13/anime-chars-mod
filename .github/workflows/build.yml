@@ -1,0 +1,41 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.8
+      - run: pip install pillow && python tools/gen.py && python tools/data.py
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle build --no-daemon 2>&1 | tee build.log
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          files: build/libs/hirechars-1.0.0.jar
+      - name: Save build log
+        if: always()
+        run: |
+          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error|BUILD|wrong|FAIL|symbol|location" build.log | head -n 150) > /tmp/result.txt || true
+          git config user.name ci
+          git config user.email ci@example.com
+          git checkout --orphan ci-log
+          git rm -rf --cached . -q
+          cp /tmp/result.txt result.txt
+          git add -f result.txt
+          git commit -qm log
+          git push -f origin ci-log
