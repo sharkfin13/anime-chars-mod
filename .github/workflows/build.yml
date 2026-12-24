@@ -26,7 +26,7 @@ jobs:
         with:
           tag_name: latest
           name: Latest build
-          files: build/libs/hirechars-1.0.0.jar
+          files: build/libs/hirechars-*.jar
       - name: Save build log
         if: always()
         run: |
