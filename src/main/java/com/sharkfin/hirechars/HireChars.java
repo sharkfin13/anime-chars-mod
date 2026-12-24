@@ -97,6 +97,7 @@ public class HireChars implements ModInitializer {
             Tasks.clear();
             Clipboard.clear();
             COOLDOWNS.clear();
+            COMMAND_WINDOW.clear();
         });
         // 取り残された分身は読み込み時に消す
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
@@ -181,8 +182,27 @@ public class HireChars implements ModInitializer {
         sync(p);
     }
 
+    private static final java.util.Map<UUID, Long> COMMAND_WINDOW = new java.util.HashMap<>();
+
+    private static void command(ServerPlayerEntity p, Chara c, int code) {
+        Long until = COMMAND_WINDOW.remove(p.getUuid());
+        long now = p.server.getTicks();
+        if (c != Chara.HAISE || until == null || until < now || code < 0 || code > 3 || !p.isAlive() || p.isSpectator()) return;
+        long[] ready = cooldowns(p.getUuid(), c);
+        if (ready[0] > now) return;
+        if (!Skills.command(p, code)) return;
+        Show.cast(p, c, 0);
+        ready[0] = now + c.cooldownSeconds[0] * 20L;
+        sync(p);
+    }
+
     private static void cast(ServerPlayerEntity p, int slot) {
         Chara c = charaOf(p);
+        // コマンド入力の結果 (100 + 入力の番号)
+        if (slot >= 100) {
+            command(p, c, slot - 100);
+            return;
+        }
         if (c == null || slot < 0 || slot > 3 || !p.isAlive() || p.isSpectator()) return;
         // しゃがみ+Rは色の切り替え
         if (c == Chara.CHAISU && slot == 0 && p.isSneaking()) {
@@ -203,6 +223,12 @@ public class HireChars implements ModInitializer {
             return;
         }
         if (ready[slot] > now) return;
+        // コマンド: 入力画面を出して、結果が届いてから発動する
+        if (c == Chara.HAISE && slot == 0) {
+            COMMAND_WINDOW.put(p.getUuid(), now + 60);
+            ServerPlayNetworking.send(p, new Net.OpenCopy(2));
+            return;
+        }
         if (!Skills.use(p, c, slot)) return;
         Show.cast(p, c, slot);
         ready[slot] = now + c.cooldownSeconds[slot] * 20L;

@@ -4,6 +4,12 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.Identifier;
+import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
@@ -479,99 +485,202 @@ public final class Skills {
 
     // ───────── はいせ(読書ゲーマー) ─────────
 
+    /** コマンド。入力の番号: 0=しゃがみ2回, 1=しゃがみ→右, 2=右→しゃがみ, 3=右2回 */
+    static boolean command(ServerPlayerEntity p, int code) {
+        ServerWorld w = p.getServerWorld();
+        switch (code) {
+            case 0 -> {
+                p.sendMessage(Text.literal("↓↓ 打ち上げ!").withColor(0xC070FF), true);
+                for (LivingEntity e : enemies(p, p.getPos(), 5)) {
+                    hit(p, e, 6);
+                    push(e, new Vec3d(0, 1.1, 0));
+                }
+                Fx.sound(p, "entity.firework_rocket.launch", 1.5f, 0.8f);
+            }
+            case 1 -> {
+                p.sendMessage(Text.literal("↓● 火の弾!").withColor(0xC070FF), true);
+                Vec3d dir = p.getRotationVector().multiply(1.2);
+                Vec3d[] at = {p.getEyePos()};
+                Tasks.run(age -> {
+                    Vec3d next = at[0].add(dir);
+                    Fx.spawn(w, ParticleTypes.FLAME, next, 12, 0.25, 0.02);
+                    List<LivingEntity> touched = enemies(p, next, 1.1);
+                    if (!touched.isEmpty()) {
+                        touched.get(0).setOnFireFor(4);
+                        hit(p, touched.get(0), 9);
+                        return false;
+                    }
+                    at[0] = next;
+                    BlockPos pos = BlockPos.ofFloored(next);
+                    return age < 30 && w.getBlockState(pos).getCollisionShape(w, pos).isEmpty();
+                });
+                Fx.sound(p, "entity.blaze.shoot", 1f, 1.2f);
+            }
+            case 3 -> {
+                p.sendMessage(Text.literal("●● 突進!").withColor(0xC070FF), true);
+                Vec3d dir = p.getRotationVector().multiply(1, 0, 1).normalize();
+                Set<LivingEntity> done = new HashSet<>();
+                Tasks.run(age -> {
+                    if (!online(p, w)) return false;
+                    push(p, new Vec3d(dir.x * 1.1, p.isOnGround() ? 0.05 : -0.1, dir.z * 1.1));
+                    for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), 2)) {
+                        if (done.add(e)) {
+                            hit(p, e, 9);
+                            knock(p.getPos(), e, 1.0, 0.5);
+                        }
+                    }
+                    return age < 6;
+                });
+                Fx.sound(p, "entity.player.attack.knockback", 1f, 1.2f);
+            }
+            default -> {
+                p.sendMessage(Text.literal("コマンド失敗…").withColor(0x999999), true);
+                Fx.sound(p, "block.note_block.bass", 1f, 0.6f);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void scale(LivingEntity e, double amount, int ticks) {
+        EntityAttributeInstance size = e.getAttributeInstance(EntityAttributes.GENERIC_SCALE);
+        if (size == null) return;
+        Identifier id = Identifier.of("hirechars", "bug");
+        size.removeModifier(id);
+        size.addTemporaryModifier(new EntityAttributeModifier(id, amount, EntityAttributeModifier.Operation.ADD_VALUE));
+        Tasks.later(ticks, () -> size.removeModifier(id));
+    }
+
+    /** 敵をバグらせる。何が起きるかはランダム */
+    private static void bug(ServerPlayerEntity p, LivingEntity e) {
+        ServerWorld w = p.getServerWorld();
+        // ボス級はめり込みと大きさ変更をしない
+        int kind = e.getMaxHealth() > 100 ? 1 : w.random.nextInt(4);
+        Fx.spawn(w, ParticleTypes.WITCH, e.getBoundingBox().getCenter(), 25, 0.5, 0);
+        switch (kind) {
+            case 0 -> {
+                Vec3d back = e.getPos();
+                e.requestTeleport(back.x, back.y - e.getHeight() * 0.5, back.z);
+                effect(e, StatusEffects.SLOWNESS, 60, 9);
+                Tasks.later(60, () -> {
+                    if (e.isAlive()) e.requestTeleport(back.x, back.y, back.z);
+                });
+            }
+            case 1 -> push(e, new Vec3d(0, 1.6, 0));
+            case 2 -> {
+                scale(e, 1.0, 160);
+                effect(e, StatusEffects.SLOWNESS, 160, 3);
+            }
+            default -> {
+                scale(e, -0.6, 160);
+                effect(e, StatusEffects.WEAKNESS, 160, 2);
+            }
+        }
+        hit(p, e, 4);
+    }
+
     private static boolean haise(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
         switch (slot) {
+            // コマンドは command() で発動する
             case 0 -> {
-                LivingEntity target = aimed(p, 30);
-                Vec3d look = p.getRotationVector();
-                Vec3d side = look.crossProduct(new Vec3d(0, 1, 0)).normalize();
-                for (int i = -1; i <= 1; i++) {
-                    Vec3d[] state = {p.getEyePos().add(side.multiply(i * 0.8)), look.multiply(0.9).add(side.multiply(i * 0.3))};
-                    Tasks.run(age -> {
-                        if (target != null && target.isAlive() && age > 3) {
-                            Vec3d want = target.getBoundingBox().getCenter().subtract(state[0]).normalize().multiply(1.1);
-                            state[1] = state[1].lerp(want, 0.35);
-                        }
-                        Vec3d next = state[0].add(state[1]);
-                        BlockPos pos = BlockPos.ofFloored(next);
-                        Fx.line(w, Fx.dust(0xC070FF, 1f), state[0], next);
-                        Fx.spawn(w, ParticleTypes.ENCHANT, next, 4, 0.2, 0.5);
-                        state[0] = next;
-                        List<LivingEntity> touched = enemies(p, next, 0.9);
-                        if (!touched.isEmpty()) {
-                            hit(p, touched.get(0), 5);
-                            Fx.spawn(w, ParticleTypes.WITCH, next, 15, 0.3, 0);
-                            return false;
-                        }
-                        return age < 40 && w.getBlockState(pos).getCollisionShape(w, pos).isEmpty();
-                    });
-                }
-                Fx.sound(p, "entity.evoker.cast_spell", 0.8f, 1.5f);
+                return false;
             }
             case 1 -> {
-                p.heal(8);
-                effect(p, StatusEffects.ABSORPTION, 300, 1);
-                for (LivingEntity e : enemies(p, p.getPos(), 24)) effect(e, StatusEffects.GLOWING, 160, 0);
-                Fx.spawn(w, ParticleTypes.ENCHANT, p.getPos().add(0, 2, 0), 150, 1, 1);
-                Fx.sound(p, "item.book.page_turn", 2f, 1f);
-                Fx.sound(p, "entity.player.levelup", 0.8f, 1.4f);
+                LivingEntity first = aimed(p, 24);
+                if (first == null) return noTarget(p);
+                List<LivingEntity> targets = enemies(p, first.getPos(), 4);
+                if (!targets.contains(first)) targets.add(0, first);
+                for (LivingEntity e : targets.stream().limit(6).toList()) bug(p, e);
+                Fx.sound(p, "block.beacon.deactivate", 1.5f, 1.8f);
+                Fx.sound(p, "entity.item.break", 1.5f, 0.5f);
             }
             case 2 -> {
                 if (!(aimed(p, 24) instanceof MobEntity mob)) return noTarget(p);
-                effect(mob, StatusEffects.GLOWING, 240, 0);
-                effect(mob, StatusEffects.STRENGTH, 240, 1);
-                effect(mob, StatusEffects.RESISTANCE, 240, 1);
-                Fx.line(w, Fx.dust(0xC070FF, 1f), p.getEyePos(), mob.getBoundingBox().getCenter());
+                effect(mob, StatusEffects.GLOWING, 300, 0);
+                effect(mob, StatusEffects.STRENGTH, 300, 1);
+                effect(mob, StatusEffects.RESISTANCE, 300, 1);
+                Fx.line(w, Fx.dust(0x40FF80, 1f), p.getEyePos(), mob.getBoundingBox().getCenter());
                 Fx.sound(p, "block.beacon.power_select", 1f, 1.8f);
+                p.sendMessage(Text.literal("乗っ取り成功! しゃがみながら見た場所へ動かせる").withColor(0xC070FF), false);
                 Tasks.run(age -> {
                     if (!mob.isAlive()) return false;
-                    if (age >= 240 || !online(p, w)) {
+                    if (age >= 300 || !online(p, w)) {
                         mob.setTarget(null);
                         mob.removeStatusEffect(StatusEffects.STRENGTH);
                         mob.removeStatusEffect(StatusEffects.RESISTANCE);
                         return false;
                     }
                     Fx.spawn(w, ParticleTypes.WITCH, mob.getPos().add(0, mob.getHeight() + 0.3, 0), 1, 0.2, 0);
+                    Vec3d around = mob.getPos();
+                    if (p.isSneaking()) {
+                        around = p.raycast(32, 1f, false).getPos();
+                        if (age % 5 == 0) mob.getNavigation().startMovingTo(around.x, around.y, around.z, 1.3);
+                        Fx.ring(w, Fx.dust(0x40FF80, 1f), around.add(0, 0.2, 0), 0.6);
+                    }
                     LivingEntity now = mob.getTarget();
                     if (now == null || !now.isAlive() || now == p) {
-                        mob.setTarget(enemies(p, mob.getPos(), 16).stream()
+                        Vec3d center = around;
+                        mob.setTarget(enemies(p, center, p.isSneaking() ? 4 : 16).stream()
                                 .filter(e -> e != mob && !(e instanceof PlayerEntity))
-                                .min(Comparator.comparingDouble(e -> e.squaredDistanceTo(mob)))
+                                .min(Comparator.comparingDouble(e -> e.squaredDistanceTo(center)))
                                 .orElse(null));
                     }
                     return true;
                 });
             }
             default -> {
-                List<LivingEntity> targets = enemies(p, p.getPos(), 18);
+                List<LivingEntity> targets = enemies(p, p.getPos(), 18).stream().limit(8).toList();
                 if (targets.isEmpty()) return noTarget(p);
-                effect(p, StatusEffects.SPEED, 120, 1);
-                effect(p, StatusEffects.STRENGTH, 120, 1);
-                Fx.sound(p, "block.bell.resonate", 1.5f, 0.7f);
+                effect(p, StatusEffects.RESISTANCE, 100, 2);
+                Fx.sound(p, "item.book.page_turn", 2f, 0.8f);
+                p.sendMessage(Text.literal("―― 攻略本 ――").withColor(0xC070FF), false);
                 for (LivingEntity e : targets) {
-                    effect(e, StatusEffects.GLOWING, 100, 0);
-                    effect(e, StatusEffects.WEAKNESS, 100, 4);
-                    effect(e, StatusEffects.SLOWNESS, 100, 6);
+                    effect(e, StatusEffects.GLOWING, 120, 0);
+                    String weak = new String[]{"火", "氷", "雷", "衝撃"}[weakness(e)];
+                    p.sendMessage(e.getName().copy().append("  HP " + (int) Math.ceil(e.getHealth()) + "/" + (int) e.getMaxHealth()
+                            + "  弱点: " + weak).withColor(0xE0C0FF), false);
                 }
                 Tasks.run(age -> {
-                    boolean on = age < 100 && online(p, w);
-                    for (LivingEntity e : targets) {
-                        if (!e.isAlive()) continue;
-                        if (on) {
-                            push(e, Vec3d.ZERO);
-                            if (e instanceof MobEntity mob) {
-                                mob.getNavigation().stop();
-                                mob.setTarget(null);
+                    if (!online(p, w)) return false;
+                    // 読み終わってから弱点に3回連続で攻撃
+                    if (age == 30 || age == 45 || age == 60) {
+                        for (LivingEntity e : targets) {
+                            if (!e.isAlive()) continue;
+                            Vec3d at = e.getBoundingBox().getCenter();
+                            switch (weakness(e)) {
+                                case 0 -> {
+                                    Fx.spawn(w, ParticleTypes.FLAME, at, 40, 0.4, 0.08);
+                                    e.setOnFireFor(3);
+                                }
+                                case 1 -> {
+                                    Fx.spawn(w, ParticleTypes.SNOWFLAKE, at, 40, 0.4, 0.1);
+                                    effect(e, StatusEffects.SLOWNESS, 60, 3);
+                                }
+                                case 2 -> Fx.line(w, ParticleTypes.ELECTRIC_SPARK, at.add(0, 4, 0), at);
+                                default -> {
+                                    Fx.spawn(w, ParticleTypes.CRIT, at, 30, 0.4, 0.3);
+                                    push(e, new Vec3d(0, 0.5, 0));
+                                }
                             }
-                            if (age % 4 == 0) Fx.ring(w, Fx.dust(0xC070FF, 1f), e.getPos().add(0, e.getHeight() / 2, 0), e.getWidth());
+                            hit(p, e, 10);
                         }
+                        Fx.sound(p, "entity.player.attack.crit", 1.5f, 0.8f + age * 0.01f);
                     }
-                    if (!on) Fx.sound(p, "block.note_block.pling", 1.5f, 1.8f);
-                    return on;
+                    if (age < 75) return true;
+                    p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("CLEAR!").withColor(0xFFD030)));
+                    Fx.sound(p, "ui.toast.challenge_complete", 1f, 1.2f);
+                    return false;
                 });
             }
         }
         return true;
+    }
+
+    private static int weakness(LivingEntity e) {
+        if (e.getType().isIn(EntityTypeTags.UNDEAD)) return 0;
+        if (e.getType().isIn(EntityTypeTags.ARTHROPOD)) return 1;
+        if (e.getType().isIn(EntityTypeTags.AQUATIC)) return 2;
+        return 3;
     }
 }
