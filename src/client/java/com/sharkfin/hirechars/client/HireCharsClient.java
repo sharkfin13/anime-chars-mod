@@ -33,6 +33,7 @@ public class HireCharsClient implements ClientModInitializer {
         SelectScreen.register();
         BowModels.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CommandInput.tick(client);
             for (int i = 0; i < 4; i++) {
                 if (cooldown[i] > 0 && !client.isPaused()) cooldown[i]--;
                 while (keys[i].wasPressed()) {
@@ -48,7 +49,10 @@ public class HireCharsClient implements ClientModInitializer {
             cooldown[2] = s.cd3();
             cooldown[3] = s.cd4();
         });
-        ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> context.client().setScreen(new SelectScreen(o.unused() == 0)));
+        ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> {
+            if (o.unused() == 2) CommandInput.start();
+            else context.client().setScreen(new SelectScreen(o.unused() == 0));
+        });
         ClientPlayNetworking.registerGlobalReceiver(Net.Anim.ID, (a, context) -> {
             Poses.play(a.entity(), a.pose());
             if (context.player() != null && a.entity() == context.player().getId()) ScreenFx.play(a.pose());
@@ -62,6 +66,7 @@ public class HireCharsClient implements ClientModInitializer {
             cutinChara = -1;
             Poses.clear();
             ScreenFx.clear();
+            CommandInput.clear();
         });
         HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
     }
@@ -91,6 +96,7 @@ public class HireCharsClient implements ClientModInitializer {
         }
 
         ScreenFx.render(ctx, width, height);
+        CommandInput.render(ctx, width, height);
 
         // 奥義のカットイン
         if (cutinChara >= 0 && cutinChara < all.length) {
