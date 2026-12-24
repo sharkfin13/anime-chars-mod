@@ -2,7 +2,6 @@ package com.sharkfin.hirechars.client;
 
 import com.sharkfin.hirechars.Chara;
 import com.sharkfin.hirechars.Net;
-import com.sharkfin.hirechars.Room;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -37,12 +36,7 @@ public class HireCharsClient implements ClientModInitializer {
                 if (cooldown[i] > 0 && !client.isPaused()) cooldown[i]--;
                 while (keys[i].wasPressed()) {
                     if (client.player == null || chara < 0) continue;
-                    if (chara == Chara.CHAISU.ordinal() && i == 1) {
-                        boolean inRoom = client.player.getWorld().getRegistryKey() == Room.KEY;
-                        if (client.currentScreen == null && (cooldown[1] == 0 || inRoom)) client.setScreen(new SelectScreen(false));
-                    } else {
-                        ClientPlayNetworking.send(new Net.Cast(i));
-                    }
+                    ClientPlayNetworking.send(new Net.Cast(i));
                 }
             }
         });
@@ -53,7 +47,7 @@ public class HireCharsClient implements ClientModInitializer {
             cooldown[2] = s.cd3();
             cooldown[3] = s.cd4();
         });
-        ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> context.client().setScreen(new SelectScreen(true)));
+        ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> context.client().setScreen(new SelectScreen(o.unused() == 0)));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cutin.ID, (c, context) -> {
             cutinChara = c.chara();
             cutinStart = System.currentTimeMillis();

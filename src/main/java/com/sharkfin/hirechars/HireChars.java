@@ -189,6 +189,14 @@ public class HireChars implements ModInitializer {
         }
         long now = p.server.getTicks();
         long[] ready = cooldowns(p.getUuid(), c);
+        // 切り取り: 切り取った相手がいれば前に出す。しゃがみ+Gはいつでも選択画面
+        if (c == Chara.CHAISU && slot == 1) {
+            if (!p.isSneaking() && Room.release(p)) return;
+            if (p.getWorld().getRegistryKey() == Room.KEY || ready[slot] <= now) {
+                ServerPlayNetworking.send(p, new Net.OpenCopy(1));
+            }
+            return;
+        }
         if (ready[slot] > now) return;
         if (!Skills.use(p, c, slot)) return;
         ready[slot] = now + c.cooldownSeconds[slot] * 20L;

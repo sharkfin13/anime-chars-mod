@@ -31,6 +31,7 @@ public final class Room {
     public static final RegistryKey<World> KEY = RegistryKey.of(RegistryKeys.WORLD, Identifier.of("hirechars", "room"));
     private static final String FROM = "hirechars_from;";
     private static final String UNTIL = "hirechars_until;";
+    private static final String BY = "hirechars_by;";
     private static final int HALF = 12;
     private static final int FLOOR = 64;
     private static final int CEILING = 73;
@@ -79,17 +80,24 @@ public final class Room {
             Fx.soundAt(here, e.getPos(), "entity.enderman.teleport", 0.8f, 1.4f);
             e.stopRiding();
             if (leaving) sendBack(e);
-            else bring(e, caster.server, e == caster);
+            else bring(e, caster);
         }
         return true;
     }
 
-    private static void bring(LivingEntity e, MinecraftServer server, boolean self) {
+    private static void bring(LivingEntity e, ServerPlayerEntity caster) {
+        MinecraftServer server = caster.server;
+        boolean self = e == caster;
         ServerWorld room = server.getWorld(KEY);
         if (room == null) return;
         build(room);
+        for (int cx = -1; cx <= 0; cx++) {
+            for (int cz = -1; cz <= 0; cz++) room.setChunkForced(cx, cz, true);
+        }
         clearTags(e);
         e.addCommandTag(FROM + e.getWorld().getRegistryKey().getValue() + ";" + e.getX() + ";" + e.getY() + ";" + e.getZ());
+        // 誰が切り取ったかを覚えておく (あとで貼り付ける)
+        if (!self) e.addCommandTag(BY + caster.getUuid());
         if (e instanceof ServerPlayerEntity && !self) {
             e.addCommandTag(UNTIL + (server.getOverworld().getTime() + DRAGGED_TICKS));
             ((ServerPlayerEntity) e).sendMessage(Text.literal("茶椅子の部屋に連れてこられた! 3分で元の場所に戻る").withColor(0xFF8AD8), false);
@@ -101,6 +109,34 @@ public final class Room {
         double x = self ? 0.5 : room.random.nextInt(15) - 7 + 0.5;
         double z = self ? 0.5 : room.random.nextInt(15) - 7 + 0.5;
         move(e, room, new Vec3d(x, FLOOR + 1, z));
+    }
+
+    /** 切り取っておいた相手を自分の前に出す。いなければ false */
+    static boolean release(ServerPlayerEntity caster) {
+        ServerWorld here = caster.getServerWorld();
+        ServerWorld room = caster.server.getWorld(KEY);
+        if (room == null || here == room) return false;
+        String mine = BY + caster.getUuid();
+        List<LivingEntity> held = new ArrayList<>();
+        for (Entity e : room.iterateEntities()) {
+            if (e instanceof LivingEntity living && living.isAlive() && e.getCommandTags().contains(mine)) held.add(living);
+        }
+        if (held.isEmpty()) return false;
+        Vec3d forward = Vec3d.fromPolar(0, caster.getYaw());
+        Vec3d side = new Vec3d(-forward.z, 0, forward.x);
+        int i = 0;
+        for (LivingEntity e : held) {
+            Vec3d at = caster.getPos().add(forward.multiply(3 + (i / 5) * 1.5)).add(side.multiply((i % 5 - Math.min(4, held.size() - 1) / 2.0) * 1.2));
+            // 壁の中に出ないようにする
+            if (!here.isSpaceEmpty(e, e.getBoundingBox().offset(at.subtract(e.getPos())))) at = caster.getPos();
+            clearTags(e);
+            move(e, here, at);
+            Fx.burst(here, at.add(0, 1, 0), 0xFF8AD8, 40, 0.5);
+            i++;
+        }
+        Fx.sound(caster, "entity.enderman.teleport", 1f, 1f);
+        caster.sendMessage(Text.literal(held.size() + "体を貼り付けた").withColor(0xFF8AD8), false);
+        return true;
     }
 
     private static void sendBack(LivingEntity e) {
@@ -123,7 +159,7 @@ public final class Room {
 
     private static void clearTags(Entity e) {
         for (String tag : List.copyOf(e.getCommandTags())) {
-            if (tag.startsWith(FROM) || tag.startsWith(UNTIL)) e.removeCommandTag(tag);
+            if (tag.startsWith(FROM) || tag.startsWith(UNTIL) || tag.startsWith(BY)) e.removeCommandTag(tag);
         }
     }
 
