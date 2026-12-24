@@ -126,39 +126,35 @@ public final class Skills {
         ServerWorld w = p.getServerWorld();
         switch (slot) {
             case 0 -> {
+                Palette paint = Palette.of(p);
                 Vec3d from = p.getEyePos().add(0, -0.3, 0);
                 Vec3d dir = p.getRotationVector();
                 Set<LivingEntity> done = new HashSet<>();
                 for (double d = 1; d <= 12; d += 0.5) {
                     Vec3d at = from.add(dir.multiply(d));
-                    Fx.spawn(w, Fx.dust(RAINBOW[(int) (d * 2) % RAINBOW.length], 2f), at, 8, 0.25, 0);
+                    Fx.spawn(w, Fx.dust(paint.color, 2f), at, 8, 0.25, 0);
                     for (LivingEntity e : enemies(p, at, 1.3)) {
                         if (done.add(e)) {
-                            hit(p, e, 9);
+                            hit(p, e, paint.damage);
+                            paint.onEnemy(e);
                             knock(p.getPos(), e, 0.6, 0.35);
                         }
                     }
                 }
+                paint.onSelf(p);
                 Fx.sound(p, "entity.player.attack.sweep", 1f, 1.4f);
                 Fx.sound(p, "block.amethyst_block.chime", 1.5f, 1.2f);
             }
-            // 範囲選択は画面で囲んで使う (Room.java)
+            // 切り取りは画面で囲んで使う (Room.java)
             case 1 -> {
                 return false;
             }
             case 2 -> {
-                int pick = w.random.nextInt(4);
-                switch (pick) {
-                    case 0 -> effect(p, StatusEffects.STRENGTH, 300, 1);
-                    case 1 -> effect(p, StatusEffects.SPEED, 300, 1);
-                    case 2 -> effect(p, StatusEffects.REGENERATION, 200, 1);
-                    default -> effect(p, StatusEffects.RESISTANCE, 300, 1);
+                if (p.isSneaking() || Clipboard.isEmpty(p)) {
+                    Clipboard.openScreen(p);
+                    return false;
                 }
-                int color = new int[]{0xFF3030, 0xFFE020, 0x40E040, 0x30B0FF}[pick];
-                String name = new String[]{"赤:攻撃力アップ", "黄:スピードアップ", "緑:回復", "青:防御アップ"}[pick];
-                p.sendMessage(Text.literal(name).withColor(color), false);
-                Fx.burst(w, p.getPos().add(0, 1, 0), color, 70, 0.6);
-                Fx.sound(p, "block.note_block.chime", 1.5f, 1f + pick * 0.2f);
+                return Clipboard.paste(p);
             }
             default -> {
                 // エメラルドを1個「課金」するとSR以上確定

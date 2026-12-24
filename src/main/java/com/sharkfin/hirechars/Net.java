@@ -54,7 +54,30 @@ public final class Net {
         }
     }
 
+    public record CopySelect(List<Integer> ids) implements CustomPayload {
+        public static final CustomPayload.Id<CopySelect> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "copy_select"));
+        public static final PacketCodec<RegistryByteBuf, CopySelect> CODEC = PacketCodec.tuple(
+                PacketCodecs.VAR_INT.collect(PacketCodecs.toList()), CopySelect::ids, CopySelect::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    public record OpenCopy(int unused) implements CustomPayload {
+        public static final CustomPayload.Id<OpenCopy> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "open_copy"));
+        public static final PacketCodec<RegistryByteBuf, OpenCopy> CODEC = PacketCodec.tuple(PacketCodecs.VAR_INT, OpenCopy::unused, OpenCopy::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playC2S().register(CopySelect.ID, CopySelect.CODEC);
+        PayloadTypeRegistry.playS2C().register(OpenCopy.ID, OpenCopy.CODEC);
         PayloadTypeRegistry.playC2S().register(Select.ID, Select.CODEC);
         PayloadTypeRegistry.playC2S().register(Cast.ID, Cast.CODEC);
         PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);

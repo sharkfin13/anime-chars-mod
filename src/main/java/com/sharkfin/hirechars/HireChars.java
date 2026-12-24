@@ -25,6 +25,12 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.TypedActionResult;
+import net.minecraft.item.FlintAndSteelItem;
+import net.minecraft.item.FireChargeItem;
+import net.minecraft.item.BucketItem;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +57,21 @@ public class HireChars implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (payload, context) -> cast(context.player(), payload.slot()));
         ServerPlayNetworking.registerGlobalReceiver(Net.Select.ID, (payload, context) -> select(context.player(), payload.ids()));
+        ServerPlayNetworking.registerGlobalReceiver(Net.CopySelect.ID, (payload, context) -> {
+            ServerPlayerEntity p = context.player();
+            if (charaOf(p) == Chara.CHAISU && p.isAlive() && !p.isSpectator()) Clipboard.copy(p, payload.ids());
+        });
+        // 専用部屋では水・溶岩・火も置けない (ブロックは BlockItemMixin)
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            ItemStack stack = player.getStackInHand(hand);
+            return world.getRegistryKey() == Room.KEY && stack.getItem() instanceof BucketItem
+                    ? TypedActionResult.fail(stack) : TypedActionResult.pass(stack);
+        });
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            Item item = player.getStackInHand(hand).getItem();
+            return world.getRegistryKey() == Room.KEY && (item instanceof FlintAndSteelItem || item instanceof FireChargeItem)
+                    ? ActionResult.FAIL : ActionResult.PASS;
+        });
         // 専用部屋の壁や床は壊せない
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) ->
                 world.getRegistryKey() != Room.KEY || player.isCreative());
@@ -71,11 +92,17 @@ public class HireChars implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             Skills.removeAllDecoys();
             Tasks.clear();
+            Clipboard.clear();
             COOLDOWNS.clear();
         });
         // 取り残された分身は読み込み時に消す
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity.getCommandTags().contains(Skills.DECOY_TAG) && !Skills.isActiveDecoy(entity)) {
+                Tasks.later(1, entity::discard);
+            }
+        });
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity.getCommandTags().contains(Clipboard.TAG) && !Clipboard.isActive(entity)) {
                 Tasks.later(1, entity::discard);
             }
         });
@@ -153,6 +180,11 @@ public class HireChars implements ModInitializer {
     private static void cast(ServerPlayerEntity p, int slot) {
         Chara c = charaOf(p);
         if (c == null || slot < 0 || slot > 3 || !p.isAlive() || p.isSpectator()) return;
+        // しゃがみ+Rは色の切り替え
+        if (c == Chara.CHAISU && slot == 0 && p.isSneaking()) {
+            Palette.next(p);
+            return;
+        }
         long now = p.server.getTicks();
         long[] ready = cooldowns(p.getUuid(), c);
         if (ready[slot] > now) return;

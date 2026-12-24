@@ -63,7 +63,7 @@ public final class Room {
         }
         int percent = failPercent(targets.size());
         if (here.random.nextInt(100) < percent) {
-            caster.sendMessage(Text.literal("テレポート失敗! (" + targets.size() + "体・失敗率" + percent + "%)").withColor(0xFF5050), false);
+            caster.sendMessage(Text.literal("切り取り失敗! (" + targets.size() + "体・失敗率" + percent + "%)").withColor(0xFF5050), false);
             Fx.sound(caster, "block.note_block.bass", 1.5f, 0.6f);
             for (LivingEntity e : targets) {
                 Fx.spawn(here, ParticleTypes.SMOKE, e.getPos().add(0, 1, 0), 20, 0.4, 0.02);
