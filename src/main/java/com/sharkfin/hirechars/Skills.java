@@ -49,7 +49,7 @@ public final class Skills {
 
     // ───────── 共通 ─────────
 
-    private static boolean isEnemy(ServerPlayerEntity p, LivingEntity e) {
+    static boolean isEnemy(ServerPlayerEntity p, LivingEntity e) {
         if (e == p || !e.isAlive() || e instanceof ArmorStandEntity || p.isTeammate(e)) return false;
         if (e instanceof TameableEntity pet && pet.getOwnerUuid() != null) return false;
         if (e instanceof PlayerEntity other) {
@@ -58,7 +58,7 @@ public final class Skills {
         return true;
     }
 
-    private static List<LivingEntity> enemies(ServerPlayerEntity p, Vec3d center, double radius) {
+    static List<LivingEntity> enemies(ServerPlayerEntity p, Vec3d center, double radius) {
         Box box = new Box(center, center).expand(radius);
         return p.getServerWorld().getEntitiesByClass(LivingEntity.class, box,
                 e -> isEnemy(p, e) && e.getPos().add(0, e.getHeight() / 2, 0).distanceTo(center) <= radius + e.getWidth());
@@ -82,7 +82,7 @@ public final class Skills {
         return false;
     }
 
-    private static void hit(ServerPlayerEntity p, LivingEntity e, float damage) {
+    static void hit(ServerPlayerEntity p, LivingEntity e, float damage) {
         e.timeUntilRegen = 0;
         e.damage(p.getServerWorld().getDamageSources().playerAttack(p), damage);
     }
@@ -156,40 +156,8 @@ public final class Skills {
                 }
                 return Clipboard.paste(p);
             }
-            default -> {
-                // エメラルドを1個「課金」するとSR以上確定
-                boolean paid = false;
-                for (int i = 0; i < p.getInventory().size(); i++) {
-                    ItemStack s = p.getInventory().getStack(i);
-                    if (s.isOf(Items.EMERALD)) {
-                        s.decrement(1);
-                        paid = true;
-                        break;
-                    }
-                }
-                int roll = w.random.nextInt(100);
-                int rank = paid ? (roll < 70 ? 2 : 3) : (roll < 50 ? 0 : roll < 80 ? 1 : roll < 95 ? 2 : 3);
-                String[] names = {"N", "R", "SR", "SSR"};
-                int[] meteors = {6, 10, 16, 28};
-                float[] damage = {5, 7, 10, 14};
-                int[] colors = {0xBBBBBB, 0x40A0FF, 0xFFD030, 0xFF60D0};
-                p.sendMessage(Text.literal((paid ? "課金した! " : "無料ガチャ… ") + "【" + names[rank] + "】").withColor(colors[rank]), false);
-                Fx.sound(p, rank >= 2 ? "ui.toast.challenge_complete" : "block.note_block.bell", 1f, 1f);
-                Vec3d center = p.getPos();
-                Tasks.run(age -> {
-                    if (age >= 20 && age % 3 == 0) {
-                        int n = (age - 20) / 3;
-                        if (n >= meteors[rank] || !online(p, w)) return false;
-                        List<LivingEntity> near = enemies(p, center, 14);
-                        Vec3d at = near.isEmpty()
-                                ? center.add(w.random.nextInt(17) - 8, 0, w.random.nextInt(17) - 8)
-                                : near.get(n % near.size()).getPos();
-                        Fx.line(w, Fx.dust(RAINBOW[n % RAINBOW.length], 2.5f), at.add(3, 9, 3), at);
-                        blast(p, at, 2.5, damage[rank]);
-                    }
-                    return true;
-                });
-            }
+            // 虹色ガチャ (Gear.java)
+            default -> Gear.gacha(p);
         }
         return true;
     }

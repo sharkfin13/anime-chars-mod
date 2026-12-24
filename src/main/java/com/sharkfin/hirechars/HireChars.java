@@ -44,6 +44,7 @@ public class HireChars implements ModInitializer {
     @Override
     public void onInitialize() {
         Net.register();
+        Gear.register();
         for (Chara c : Chara.values()) {
             EMBLEMS.put(c, Registry.register(Registries.ITEM, Identifier.of("hirechars", "emblem_" + c.id), new EmblemItem(c)));
         }
@@ -87,6 +88,7 @@ public class HireChars implements ModInitializer {
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) {
                 passive(p);
                 Room.tick(p);
+                Gear.wear(p);
             }
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
