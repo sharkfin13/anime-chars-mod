@@ -329,6 +329,13 @@ public final class Show {
         polygon(w, cyan, target, side, 0.8, 4, 0);
     }
 
+    /** コンボ必殺の輪 */
+    static void comboBurst(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        for (int i = 0; i < 3; i++) wave(w, Fx.dust(i == 1 ? 0xB060FF : 0x30F0FF, 1.8f), p.getPos().add(0, 0.3 + i * 0.7, 0), 8, 8, i * 2);
+        polygon(w, Fx.dust(0xFFD030, 1.4f), p.getPos().add(0, 2.6, 0), sideOf(p), 1.4, 6, 0);
+    }
+
     private static void haise(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
         ParticleEffect purple = fade(0xC890FF, 0x401080, 1.0f);
