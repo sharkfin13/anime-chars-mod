@@ -1,0 +1,147 @@
+package com.sharkfin.hirechars;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Identifier;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public class HireChars implements ModInitializer {
+    private static final Map<String, long[]> COOLDOWNS = new HashMap<>();
+    private static final Map<Chara, Item> EMBLEMS = new HashMap<>();
+
+    @Override
+    public void onInitialize() {
+        Net.register();
+        for (Chara c : Chara.values()) {
+            EMBLEMS.put(c, Registry.register(Registries.ITEM, Identifier.of("hirechars", "emblem_" + c.id), new EmblemItem(c)));
+        }
+        Registry.register(Registries.ITEM_GROUP, Identifier.of("hirechars", "main"), FabricItemGroup.builder()
+                .displayName(Text.translatable("itemGroup.hirechars"))
+                .icon(() -> new ItemStack(EMBLEMS.get(Chara.HAIME)))
+                .entries((context, entries) -> {
+                    for (Chara c : Chara.values()) entries.add(EMBLEMS.get(c));
+                })
+                .build());
+
+        ServerPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (payload, context) -> cast(context.player(), payload.slot()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.getPlayer()));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            Chara c = charaOf(oldPlayer);
+            if (c != null) newPlayer.addCommandTag(c.tag());
+            sync(newPlayer);
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Tasks.tick();
+            for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) passive(p);
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            Skills.removeAllDecoys();
+            Tasks.clear();
+            COOLDOWNS.clear();
+        });
+        // 取り残された分身は読み込み時に消す
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity.getCommandTags().contains(Skills.DECOY_TAG) && !Skills.isActiveDecoy(entity)) {
+                Tasks.later(1, entity::discard);
+            }
+        });
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                entity.getCommandTags().contains(Skills.DECOY_TAG) ? ActionResult.FAIL : ActionResult.PASS);
+
+        // ハイメは爆発に慣れている
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayerEntity p && charaOf(p) == Chara.HAIME && source.isIn(DamageTypeTags.IS_EXPLOSION)));
+
+        ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, entity, killed) -> {
+            if (!(entity instanceof ServerPlayerEntity p)) return;
+            Chara c = charaOf(p);
+            if (c == Chara.CHAISU && world.random.nextFloat() < 0.15f) {
+                world.spawnEntity(new ItemEntity(world, killed.getX(), killed.getY() + 0.5, killed.getZ(), new ItemStack(Items.EMERALD)));
+            }
+            if (c == Chara.HAISE) p.addExperience(3);
+        });
+    }
+
+    private static void passive(ServerPlayerEntity p) {
+        Chara c = charaOf(p);
+        if (c == Chara.HAM && p.isSprinting()) {
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 10, 0, false, false, false));
+        }
+        if (c == Chara.GIN && p.isSneaking()) {
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 10, 0, false, false, false));
+        }
+    }
+
+    public static Chara charaOf(ServerPlayerEntity p) {
+        for (Chara c : Chara.values()) {
+            if (p.getCommandTags().contains(c.tag())) return c;
+        }
+        return null;
+    }
+
+    public static void select(ServerPlayerEntity p, Chara chara) {
+        for (Chara c : Chara.values()) p.removeCommandTag(c.tag());
+        p.addCommandTag(chara.tag());
+        p.sendMessage(Text.literal("【" + chara.label + "】" + chara.title + " になった! R・G・V・B で能力").withColor(chara.color), false);
+        Fx.sound(p, "block.beacon.activate", 1f, 1.6f);
+        Fx.burst(p.getServerWorld(), p.getPos().add(0, 1, 0), chara.color, 60, 0.6);
+        sync(p);
+    }
+
+    private static long[] cooldowns(UUID uuid, Chara c) {
+        return COOLDOWNS.computeIfAbsent(uuid + c.id, k -> new long[4]);
+    }
+
+    private static void sync(ServerPlayerEntity p) {
+        Chara c = charaOf(p);
+        int[] left = new int[4];
+        if (c != null) {
+            long now = p.server.getTicks();
+            long[] ready = cooldowns(p.getUuid(), c);
+            for (int i = 0; i < 4; i++) left[i] = (int) Math.max(0, ready[i] - now);
+        }
+        ServerPlayNetworking.send(p, new Net.State(c == null ? -1 : c.ordinal(), left[0], left[1], left[2], left[3]));
+    }
+
+    private static void cast(ServerPlayerEntity p, int slot) {
+        Chara c = charaOf(p);
+        if (c == null || slot < 0 || slot > 3 || !p.isAlive() || p.isSpectator()) return;
+        long now = p.server.getTicks();
+        long[] ready = cooldowns(p.getUuid(), c);
+        if (ready[slot] > now) return;
+        if (!Skills.use(p, c, slot)) return;
+        ready[slot] = now + c.cooldownSeconds[slot] * 20L;
+        p.sendMessage(Text.literal("≪ " + c.skills[slot] + " ≫").withColor(c.color), true);
+        if (slot == 3) {
+            for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {
+                if (other.squaredDistanceTo(p) < 48 * 48) ServerPlayNetworking.send(other, new Net.Cutin(c.ordinal()));
+            }
+        }
+        sync(p);
+    }
+}

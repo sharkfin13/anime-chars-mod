@@ -1,0 +1,49 @@
+package com.sharkfin.hirechars;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.util.Identifier;
+
+public final class Net {
+    public record Cast(int slot) implements CustomPayload {
+        public static final CustomPayload.Id<Cast> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "cast"));
+        public static final PacketCodec<RegistryByteBuf, Cast> CODEC = PacketCodec.tuple(PacketCodecs.VAR_INT, Cast::slot, Cast::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** chara = -1 なら未選択。cd は残りtick */
+    public record State(int chara, int cd1, int cd2, int cd3, int cd4) implements CustomPayload {
+        public static final CustomPayload.Id<State> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "state"));
+        public static final PacketCodec<RegistryByteBuf, State> CODEC = PacketCodec.tuple(
+                PacketCodecs.VAR_INT, State::chara, PacketCodecs.VAR_INT, State::cd1, PacketCodecs.VAR_INT, State::cd2,
+                PacketCodecs.VAR_INT, State::cd3, PacketCodecs.VAR_INT, State::cd4, State::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    public record Cutin(int chara) implements CustomPayload {
+        public static final CustomPayload.Id<Cutin> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "cutin"));
+        public static final PacketCodec<RegistryByteBuf, Cutin> CODEC = PacketCodec.tuple(PacketCodecs.VAR_INT, Cutin::chara, Cutin::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    public static void register() {
+        PayloadTypeRegistry.playC2S().register(Cast.ID, Cast.CODEC);
+        PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);
+        PayloadTypeRegistry.playS2C().register(Cutin.ID, Cutin.CODEC);
+    }
+}

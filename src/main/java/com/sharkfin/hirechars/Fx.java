@@ -1,0 +1,47 @@
+package com.sharkfin.hirechars;
+
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Vector3f;
+
+/** 見た目と音 */
+public final class Fx {
+    public static DustParticleEffect dust(int color, float size) {
+        return new DustParticleEffect(new Vector3f(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f), size);
+    }
+
+    public static void spawn(ServerWorld w, ParticleEffect p, Vec3d at, int count, double spread, double speed) {
+        w.spawnParticles(p, at.x, at.y, at.z, count, spread, spread, spread, speed);
+    }
+
+    public static void burst(ServerWorld w, Vec3d at, int color, int count, double spread) {
+        spawn(w, dust(color, 1.5f), at, count, spread, 0.1);
+    }
+
+    public static void line(ServerWorld w, ParticleEffect p, Vec3d from, Vec3d to) {
+        int steps = (int) Math.max(1, from.distanceTo(to) * 3);
+        for (int i = 0; i <= steps; i++) spawn(w, p, from.lerp(to, (double) i / steps), 1, 0, 0);
+    }
+
+    public static void ring(ServerWorld w, ParticleEffect p, Vec3d center, double radius) {
+        int points = (int) Math.max(12, radius * 14);
+        for (int i = 0; i < points; i++) {
+            double a = Math.PI * 2 * i / points;
+            spawn(w, p, center.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), 1, 0, 0);
+        }
+    }
+
+    public static void sound(ServerPlayerEntity p, String id, float volume, float pitch) {
+        soundAt(p.getServerWorld(), p.getPos(), id, volume, pitch);
+    }
+
+    public static void soundAt(ServerWorld w, Vec3d at, String id, float volume, float pitch) {
+        w.playSound(null, at.x, at.y, at.z, SoundEvent.of(Identifier.ofVanilla(id)), SoundCategory.PLAYERS, volume, pitch);
+    }
+}
