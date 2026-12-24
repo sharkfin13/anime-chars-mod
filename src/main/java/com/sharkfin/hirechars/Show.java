@@ -266,51 +266,136 @@ public final class Show {
         }
     }
 
-    // ───────── はいせ: ゲームのコマンド・バグ・ハック・攻略本 ─────────
+    // ───────── はいせ: 紫と水色のホログラム ─────────
+
+    /** 粒を細かく並べた、くっきりした光の線 */
+    static void holo(ServerWorld w, ParticleEffect effect, Vec3d from, Vec3d to) {
+        int steps = (int) Math.max(1, from.distanceTo(to) * 7);
+        for (int i = 0; i <= steps; i++) dot(w, effect, from.lerp(to, (double) i / steps));
+    }
+
+    /** 空中の多角形 (side と up が作る面に描く) */
+    static void polygon(ServerWorld w, ParticleEffect effect, Vec3d center, Vec3d side, double radius, int corners, double turn) {
+        Vec3d up = new Vec3d(0, 1, 0);
+        for (int i = 0; i < corners; i++) {
+            double a = turn + Math.PI * 2 * i / corners;
+            double b = turn + Math.PI * 2 * (i + 1) / corners;
+            holo(w, effect, center.add(side.multiply(Math.cos(a) * radius)).add(up.multiply(Math.sin(a) * radius)),
+                    center.add(side.multiply(Math.cos(b) * radius)).add(up.multiply(Math.sin(b) * radius)));
+        }
+    }
+
+    /** 立方体の骨組み */
+    static void wireCube(ServerWorld w, ParticleEffect effect, Vec3d center, double half) {
+        for (int a = -1; a <= 1; a += 2) {
+            for (int b = -1; b <= 1; b += 2) {
+                holo(w, effect, center.add(-half, a * half, b * half), center.add(half, a * half, b * half));
+                holo(w, effect, center.add(a * half, -half, b * half), center.add(a * half, half, b * half));
+                holo(w, effect, center.add(a * half, b * half, -half), center.add(a * half, b * half, half));
+            }
+        }
+    }
+
+    /** ロックオンの照準: 回る4つのかぎ括弧 */
+    static void reticle(ServerWorld w, Vec3d center, double radius, double turn) {
+        ParticleEffect cyan = Fx.dust(0x30F0FF, 0.7f);
+        for (int i = 0; i < 4; i++) {
+            double a = turn + Math.PI / 2 * i;
+            Vec3d corner = around(center, a, radius, 0);
+            holo(w, cyan, corner, around(center, a - 0.5, radius, 0));
+            holo(w, cyan, corner, around(center, a + 0.5, radius, 0));
+            holo(w, cyan, corner, corner.add(0, 0.35, 0));
+        }
+    }
+
+    /** 上向きの矢じるしが昇る (打ち上げ) */
+    static void arrowUp(ServerWorld w, Vec3d at, Vec3d side) {
+        ParticleEffect cyan = Fx.dust(0x30F0FF, 1.1f);
+        for (int i = 0; i < 3; i++) {
+            Vec3d tip = at.add(0, 1.0 + i * 0.8, 0);
+            holo(w, cyan, tip, tip.add(side.multiply(0.7)).add(0, -0.55, 0));
+            holo(w, cyan, tip, tip.add(side.multiply(-0.7)).add(0, -0.55, 0));
+        }
+    }
+
+    /** 空から落ちる光の剣 */
+    static void dataSword(ServerWorld w, Vec3d target, Vec3d side) {
+        ParticleEffect cyan = Fx.dust(0x30F0FF, 1.2f);
+        ParticleEffect purple = Fx.dust(0xB060FF, 1.2f);
+        holo(w, cyan, target.add(0, 4.5, 0), target);
+        holo(w, purple, target.add(side.multiply(0.18)).add(0, 3.6, 0), target);
+        holo(w, purple, target.add(side.multiply(-0.18)).add(0, 3.6, 0), target);
+        holo(w, purple, target.add(side.multiply(0.6)).add(0, 3.6, 0), target.add(side.multiply(-0.6)).add(0, 3.6, 0));
+        polygon(w, cyan, target, side, 0.8, 4, 0);
+    }
+
     private static void haise(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
-        ParticleEffect purple = fade(0xE0A0FF, 0x401080, 1.1f);
-        ParticleEffect green = Fx.dust(0x40FF80, 1f);
+        ParticleEffect purple = fade(0xC890FF, 0x401080, 1.0f);
+        ParticleEffect cyan = Fx.dust(0x30F0FF, 0.8f);
+        Vec3d side = sideOf(p);
         switch (slot) {
-            case 0 -> {
-                // 〇×□△の代わりに色の付いた4つのボタンが回る
-                Tasks.run(age -> {
-                    int[] colors = {0x40E060, 0xFF4060, 0x4090FF, 0xFFD030};
-                    for (int i = 0; i < 4; i++) {
-                        Fx.spawn(w, Fx.dust(colors[i], 1.8f), around(p.getPos(), age * 0.45 + i * Math.PI / 2, 1.3, 1.2), 2, 0.04, 0);
-                    }
-                    return age < 10;
-                });
-                wave(w, purple, p.getPos().add(0, 0.1, 0), 2.5, 5, 0);
-            }
-            case 1 -> Tasks.run(age -> {
-                // ずれた四角い欠片がちらつく
+            case 0 -> Tasks.run(age -> {
+                // 前に開く六角形のゲートが2枚、逆向きに回る
                 if (age % 2 == 0) {
-                    for (int i = 0; i < 7; i++) {
-                        Vec3d at = front(p, 2 + Math.random() * 3).add((Math.random() - 0.5) * 3, Math.random() * 1.6 - 0.8, (Math.random() - 0.5) * 3);
-                        frame(w, Fx.dust(i % 2 == 0 ? 0xFF20C0 : 0x20FFE0, 0.8f), at, sideOf(p), 0.1 + Math.random() * 0.25);
+                    polygon(w, purple, front(p, 1.4), side, 0.4 + age * 0.14, 6, age * 0.25);
+                    polygon(w, cyan, front(p, 1.9), side, 0.25 + age * 0.09, 6, -age * 0.3);
+                }
+                return age < 8;
+            });
+            case 1 -> Tasks.run(age -> {
+                // こわれた立方体が前へ広がる
+                if (age % 3 == 0) {
+                    for (int i = -1; i <= 1; i++) {
+                        Vec3d at = front(p, 1.5 + age * 0.35).add(side.multiply(i * (0.4 + age * 0.08))).add(0, (Math.random() - 0.5) * 0.8, 0);
+                        wireCube(w, Fx.dust(i == 0 ? 0xFF30D0 : 0x30F0FF, 0.7f), at, 0.15 + Math.random() * 0.25);
                     }
                 }
-                return age < 20;
+                return age < 12;
             });
             case 2 -> {
-                Fx.spawn(w, ParticleTypes.ENCHANT, p.getPos().add(0, 2.2, 0), 60, 0.6, 1.2);
-                spiral(p, green, 3, 0.9, 18);
-                for (int i = 1; i <= 3; i++) frame(w, green, front(p, i * 0.9), sideOf(p), 0.2 + i * 0.12);
-            }
-            default -> {
-                Fx.spawn(w, ParticleTypes.ENCHANT, p.getPos().add(0, 2.2, 0), 120, 0.8, 1.2);
-                spiral(p, purple, 2, 0.9, 60);
-                // まわりを本のページが回る
+                // データの雨と、手前に開く3枚の画面
                 Tasks.run(age -> {
-                    if (age % 3 == 0) {
-                        for (int i = 0; i < 6; i++) {
-                            double a = Math.PI * 2 * i / 6 + age * 0.08;
-                            frame(w, Fx.dust(0xF0E0B0, 0.6f), around(p.getPos(), a, 1.9, 0.9 + (i % 3) * 0.5),
-                                    new Vec3d(-Math.sin(a), 0, Math.cos(a)), 0.22);
+                    if (age % 2 == 0) {
+                        for (int i = 0; i < 5; i++) {
+                            Vec3d top = around(p.getPos(), i * Math.PI * 2 / 5 + age * 0.1, 1.2, 2.6 - (age % 8) * 0.3);
+                            holo(w, cyan, top, top.add(0, -0.7, 0));
                         }
                     }
-                    return age < 30;
+                    return age < 18;
+                });
+                for (int i = -1; i <= 1; i++) {
+                    Vec3d at = front(p, 1.6).add(side.multiply(i * 1.1)).add(0, i == 0 ? 0.5 : 0, 0);
+                    frame(w, purple, at, side, 0.42);
+                    for (int k = 0; k < 3; k++) {
+                        Vec3d row = at.add(0, 0.2 - k * 0.2, 0);
+                        holo(w, cyan, row.add(side.multiply(-0.3)), row.add(side.multiply(0.3 - k * 0.15)));
+                    }
+                }
+            }
+            default -> {
+                // 背後に大きな光の本が開く
+                Tasks.run(age -> {
+                    if (age % 5 == 0) {
+                        double open = Math.min(1, age / 15.0);
+                        Vec3d spine = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(-0.9)).add(0, 1.6, 0);
+                        for (int s = -1; s <= 1; s += 2) {
+                            Vec3d edge = spine.add(side.multiply(s * 2.4 * open)).add(0, 0.5, 0);
+                            holo(w, purple, spine.add(0, 1.0, 0), edge.add(0, 1.0, 0));
+                            holo(w, purple, spine.add(0, -1.0, 0), edge.add(0, -1.0, 0));
+                            holo(w, purple, edge.add(0, 1.0, 0), edge.add(0, -1.0, 0));
+                            for (int k = 0; k < 4; k++) {
+                                holo(w, cyan, spine.lerp(edge, 0.2).add(0, 0.55 - k * 0.38, 0), spine.lerp(edge, 0.85).add(0, 0.55 - k * 0.38, 0));
+                            }
+                        }
+                        holo(w, purple, spine.add(0, 1.0, 0), spine.add(0, -1.0, 0));
+                    }
+                    return age < 65;
+                });
+                // 足元の大きな照準
+                Tasks.run(age -> {
+                    if (age % 4 == 0) reticle(w, p.getPos().add(0, 0.15, 0), 2.6, age * 0.08);
+                    return age < 60;
                 });
                 Tasks.later(75, () -> clearFinale(p));
             }
@@ -408,20 +493,28 @@ public final class Show {
         });
     }
 
-    /** はいせ: 空に大きなチェックマークと、金色の紙吹雪 */
+    /** はいせ: 頭上に光の文字で CLEAR */
     private static void clearFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        Vec3d sky = p.getPos().add(0, 3.8, 0);
         Vec3d side = sideOf(p);
-        ParticleEffect gold = Fx.dust(0xFFD030, 2f);
+        Vec3d center = p.getPos().add(0, 3.0, 0);
         Tasks.run(age -> {
-            if (age % 5 == 0) {
-                Fx.line(w, gold, sky.add(side.multiply(1.6)).add(0, 0.6, 0), sky.add(side.multiply(0.5)).add(0, -0.4, 0));
-                Fx.line(w, gold, sky.add(side.multiply(0.5)).add(0, -0.4, 0), sky.add(side.multiply(-1.8)).add(0, 1.6, 0));
-                Fx.ring(w, Fx.dust(0xC070FF, 1.6f), p.getPos().add(0, 0.2, 0), 2 + age * 0.2);
+            if (age % 4 == 0) {
+                // 3×5のドット文字 C L E A R
+                int[] letters = new int[]{0b111100100100111, 0b100100100100111, 0b111100111100111, 0b111101111101101, 0b110101110101101};
+                for (int n = 0; n < 5; n++) {
+                    for (int r = 0; r < 5; r++) {
+                        for (int c = 0; c < 3; c++) {
+                            if (((letters[n] >> (14 - (r * 3 + c))) & 1) == 0) continue;
+                            // うしろ(自分の三人称視点)から読める向き
+                            Vec3d at = center.add(side.multiply(((n - 2) * 4 + c - 1) * 0.22)).add(0, (4 - r) * 0.24, 0);
+                            Fx.spawn(w, Fx.dust(0xFFD030, 1.6f), at, 3, 0.04, 0);
+                        }
+                    }
+                }
             }
-            return age < 20;
+            return age < 30;
         });
-        Fx.spawn(w, ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 2, 0), 100, 0.6, 0.5);
+        for (int i = 0; i < 3; i++) wave(w, Fx.dust(i == 1 ? 0x30F0FF : 0xB060FF, 1.6f), p.getPos().add(0, 0.2, 0), 7, 10, i * 4);
     }
 }

@@ -494,6 +494,7 @@ public final class Skills {
                 for (LivingEntity e : enemies(p, p.getPos(), 5)) {
                     hit(p, e, 6);
                     push(e, new Vec3d(0, 1.1, 0));
+                    Show.arrowUp(w, e.getPos(), Vec3d.fromPolar(0, p.getYaw() + 90));
                 }
                 Fx.sound(p, "entity.firework_rocket.launch", 1.5f, 0.8f);
             }
@@ -504,6 +505,7 @@ public final class Skills {
                 Tasks.run(age -> {
                     Vec3d next = at[0].add(dir);
                     Fx.spawn(w, ParticleTypes.FLAME, next, 12, 0.25, 0.02);
+                    Show.polygon(w, Fx.dust(0xB060FF, 0.8f), next, Vec3d.fromPolar(0, p.getYaw() + 90), 0.55, 6, age * 0.6);
                     List<LivingEntity> touched = enemies(p, next, 1.1);
                     if (!touched.isEmpty()) {
                         touched.get(0).setOnFireFor(4);
@@ -523,6 +525,7 @@ public final class Skills {
                 Tasks.run(age -> {
                     if (!online(p, w)) return false;
                     push(p, new Vec3d(dir.x * 1.1, p.isOnGround() ? 0.05 : -0.1, dir.z * 1.1));
+                    Show.polygon(w, Fx.dust(0x30F0FF, 0.9f), p.getPos().add(0, 1, 0), Vec3d.fromPolar(0, p.getYaw() + 90), 1.1, 6, 0);
                     for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), 2)) {
                         if (done.add(e)) {
                             hit(p, e, 9);
@@ -556,7 +559,14 @@ public final class Skills {
         ServerWorld w = p.getServerWorld();
         // ボス級はめり込みと大きさ変更をしない
         int kind = e.getMaxHealth() > 100 ? 1 : w.random.nextInt(4);
-        Fx.spawn(w, ParticleTypes.WITCH, e.getBoundingBox().getCenter(), 25, 0.5, 0);
+        // 敵のまわりで立方体がちらつく
+        Tasks.run(age -> {
+            if (age % 3 == 0 && e.isAlive()) {
+                Vec3d jitter = new Vec3d(w.random.nextDouble() - 0.5, w.random.nextDouble() - 0.5, w.random.nextDouble() - 0.5).multiply(0.35);
+                Show.wireCube(w, Fx.dust(age % 2 == 0 ? 0xFF30D0 : 0x30F0FF, 0.7f), e.getBoundingBox().getCenter().add(jitter), 0.6);
+            }
+            return age < 18;
+        });
         switch (kind) {
             case 0 -> {
                 Vec3d back = e.getPos();
@@ -611,7 +621,7 @@ public final class Skills {
                         mob.removeStatusEffect(StatusEffects.RESISTANCE);
                         return false;
                     }
-                    Fx.spawn(w, ParticleTypes.WITCH, mob.getPos().add(0, mob.getHeight() + 0.3, 0), 1, 0.2, 0);
+                    if (age % 4 == 0) Show.reticle(w, mob.getPos().add(0, 0.2, 0), mob.getWidth() + 0.35, age * 0.12);
                     Vec3d around = mob.getPos();
                     if (p.isSneaking()) {
                         around = p.raycast(32, 1f, false).getPos();
@@ -643,11 +653,18 @@ public final class Skills {
                 }
                 Tasks.run(age -> {
                     if (!online(p, w)) return false;
+                    // 読んでいる間は全員をロックオン
+                    if (age % 4 == 0 && age < 30) {
+                        for (LivingEntity e : targets) {
+                            if (e.isAlive()) Show.reticle(w, e.getPos().add(0, 0.2, 0), 1.6 - age * 0.035, age * 0.15);
+                        }
+                    }
                     // 読み終わってから弱点に3回連続で攻撃
                     if (age == 30 || age == 45 || age == 60) {
                         for (LivingEntity e : targets) {
                             if (!e.isAlive()) continue;
                             Vec3d at = e.getBoundingBox().getCenter();
+                            Show.dataSword(w, at, Vec3d.fromPolar(0, p.getYaw() + 90));
                             switch (weakness(e)) {
                                 case 0 -> {
                                     Fx.spawn(w, ParticleTypes.FLAME, at, 40, 0.4, 0.08);
