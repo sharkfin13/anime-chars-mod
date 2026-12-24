@@ -10,6 +10,7 @@ import net.minecraft.client.option.Perspective;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
@@ -28,8 +29,11 @@ public class SelectScreen extends Screen {
     private double startX;
     private double startY;
 
-    public SelectScreen() {
-        super(Text.literal("範囲選択"));
+    private final boolean copy;
+
+    public SelectScreen(boolean copy) {
+        super(Text.literal(copy ? "コピー" : "切り取り"));
+        this.copy = copy;
     }
 
     /** 画面上の位置を計算するために、描画に使った行列を覚えておく */
@@ -48,7 +52,8 @@ public class SelectScreen extends Screen {
         for (Entity e : client.world.getEntities()) {
             if (!(e instanceof LivingEntity) || e instanceof ArmorStandEntity || !e.isAlive() || e.isSpectator()) continue;
             boolean self = e == client.player;
-            if (self && !thirdPerson) continue;
+            if (self && (copy || !thirdPerson)) continue;
+            if (copy && e instanceof PlayerEntity) continue;
             if (!self && (e.squaredDistanceTo(client.player) > 40 * 40 || !client.player.canSee(e) || e.isInvisible())) continue;
             Vec3d rel = e.getBoundingBox().getCenter().subtract(camera);
             Vector4f v = new Vector4f((float) rel.x, (float) rel.y, (float) rel.z, 1f);
@@ -66,7 +71,7 @@ public class SelectScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.drawCenteredTextWithShadow(textRenderer, "ドラッグで囲む / 右クリックかEscでやめる / F5で視点切り替え", width / 2, 12, 0xFFFFE080);
+        ctx.drawCenteredTextWithShadow(textRenderer, (copy ? "コピー: " : "切り取り: ") + "ドラッグで囲む / 右クリックかEscでやめる / F5で視点切り替え", width / 2, 12, 0xFFFFE080);
         if (!dragging) return;
         int x1 = (int) Math.min(startX, mouseX);
         int y1 = (int) Math.min(startY, mouseY);
@@ -79,7 +84,7 @@ public class SelectScreen extends Screen {
         }
         int count = inside(startX, startY, mouseX, mouseY).size();
         if (count > 0) {
-            ctx.drawTextWithShadow(textRenderer, count + "体  失敗率" + Room.failPercent(count) + "%", mouseX + 8, mouseY + 8, 0xFFFFE080);
+            ctx.drawTextWithShadow(textRenderer, copy ? count + "体 (コピーは5体まで)" : count + "体  失敗率" + Room.failPercent(count) + "%", mouseX + 8, mouseY + 8, 0xFFFFE080);
         }
     }
 
@@ -105,7 +110,7 @@ public class SelectScreen extends Screen {
         dragging = false;
         List<Integer> ids = inside(startX, startY, mouseX, mouseY).stream().map(Entity::getId).toList();
         if (!ids.isEmpty()) {
-            ClientPlayNetworking.send(new Net.Select(ids));
+            ClientPlayNetworking.send(copy ? new Net.CopySelect(ids) : new Net.Select(ids));
             close();
         }
         return true;
