@@ -581,11 +581,23 @@ public final class Skills {
 
     /** ハムのぶっ飛ばし: 強く飛ばして、飛んでいく跡を残す */
     private static void smash(Vec3d from, LivingEntity e, double strength, double up) {
-        knock(from, e, strength, up);
         if (!(e.getWorld() instanceof ServerWorld w)) return;
+        Vec3d held = e.getPos();
         Tasks.run(age -> {
-            if (!e.isRemoved() && age > 0) Show.blown(w, e.getBoundingBox().getCenter(), age);
-            return age < 10;
+            if (e.isRemoved()) return false;
+            // ヒットストップ: 当たった形で一瞬止めてから、一気にぶっ飛ばす
+            if (age < 3) {
+                e.requestTeleport(held.x, held.y, held.z);
+                push(e, Vec3d.ZERO);
+                return true;
+            }
+            if (age == 3) {
+                knock(from, e, strength, up);
+                Show.smashOff(w, e.getBoundingBox().getCenter());
+            } else {
+                Show.blown(w, e.getBoundingBox().getCenter(), age - 3);
+            }
+            return age < 13;
         });
     }
 
