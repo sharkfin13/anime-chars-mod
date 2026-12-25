@@ -17,6 +17,7 @@ public final class Show {
         ServerWorld w = p.getServerWorld();
         // モーションと画面の演出は スキルごとに別の番号 (キャラ×4 + スキル)
         anim(p, c, c.ordinal() * 4 + slot);
+        castFx(p, c.ordinal(), slot);
         switch (c) {
             case CHAISU -> chaisu(p, slot);
             case HAM -> ham(p, slot);
@@ -50,6 +51,57 @@ public final class Show {
             Fx.ring(w, effect, center, max * (t + 1) / ticks);
             return t + 1 < ticks;
         });
+    }
+
+    /** 技が当たった場所の演出 (kind はキャラの番号) */
+    static void impact(ServerWorld w, int kind, Vec3d at) {
+        int[] theme = {0xFF4060, 0xFF3010, 0xFFB030, 0xFFF0A0, 0x60F0FF};
+        Fx.sprite(w, Particles.IMPACT, at, 0xFFFFFF, 0.55, w.random.nextDouble() * 6);
+        Fx.sprite(w, Particles.IMPACT, at, theme[kind], 0.95, w.random.nextDouble() * 6);
+        if (kind == 0) {
+            Fx.sprite(w, Particles.INK, at, theme[kind], 0.55, w.random.nextDouble() * 6);
+            for (int i = 0; i < 4; i++) drip(w, around(at, i * 1.6, 0.45, 0), theme[kind]);
+            Fx.soundAt(w, at, "entity.slime.squish", 0.8f, 1.2f);
+        }
+        if (kind == 1) {
+            for (int i = 0; i < 4; i++) Fx.sprite(w, Particles.AURA, around(at, i * 1.6, 0.4, -0.4), theme[kind], 0.35, 0);
+            Fx.soundAt(w, at, "entity.player.attack.crit", 1f, 0.6f);
+        }
+        if (kind == 2) {
+            for (int i = 0; i < 3; i++) Fx.sprite(w, Particles.GEAR, around(at, i * 2.1, 0.7, 0.2 * i), 0xC8C8D0, 0.22, i);
+            Fx.spawn(w, ParticleTypes.ELECTRIC_SPARK, at, 14, 0.4, 0.3);
+            Fx.soundAt(w, at, "block.anvil.land", 0.35f, 1.8f);
+        }
+        if (kind == 3) {
+            Fx.sprite(w, Particles.SLASH, at, 0xFFF4C0, 0.9, w.random.nextDouble() * 6);
+            for (int i = 0; i < 4; i++) Fx.sprite(w, Particles.SPARK, around(at, i * 1.6, 0.8, 0.3), 0xFFFFFF, 0.35, 0);
+            Fx.soundAt(w, at, "block.amethyst_block.hit", 1.4f, 1.6f);
+        }
+        if (kind == 4) {
+            for (int i = 0; i < 2; i++) Fx.sprite(w, Particles.BIT, around(at, i * 3.1, 0.5, 0.3), theme[kind], 0.25, w.random.nextDouble() * 4);
+            Fx.soundAt(w, at, "block.note_block.bit", 1f, 1.9f);
+        }
+    }
+
+    /** 技を出した瞬間の演出。奥義は衝撃波が3回広がる */
+    static void castFx(ServerPlayerEntity p, int kind, int slot) {
+        ServerWorld w = p.getServerWorld();
+        int[] theme = {0xFF4060, 0xFF3010, 0xFFB030, 0xFFF0A0, 0x60F0FF};
+        Vec3d feet = p.getPos().add(0, 0.12, 0);
+        Fx.sprite(w, Particles.RING, feet, theme[kind], 1.6, 0);
+        if (slot == 0) {
+            Fx.sprite(w, Particles.SLASH, front(p, 1.6), theme[kind], 1.3, -0.5);
+            Fx.sprite(w, Particles.SLASH, front(p, 1.9), 0xFFFFFF, 0.9, 2.4);
+        }
+        if (slot == 3) {
+            Fx.sprite(w, Particles.RING, feet, 0xFFFFFF, 4, 0);
+            Tasks.later(4, () -> Fx.sprite(w, Particles.RING, feet, theme[kind], 6, 0));
+            Tasks.later(8, () -> Fx.sprite(w, Particles.RING, feet, theme[kind], 8, 0));
+            Fx.sprite(w, Particles.GLOW, feet.add(0, 1, 0), theme[kind], 2.6, 0);
+            for (int i = 0; i < 10; i++) Fx.sprite(w, Particles.SPARK, around(feet, i * 0.628, 2.2, 0.4 + (i % 3) * 0.7), 0xFFFFFF, 0.55, 0);
+            Fx.soundAt(w, feet, "entity.lightning_bolt.impact", 0.8f, 0.7f);
+            Fx.soundAt(w, feet, "block.end_portal.spawn", 0.5f, 1.6f);
+        }
     }
 
     /** 体のまわりを昇るらせん */
@@ -581,6 +633,8 @@ public final class Show {
     /** チョコ: 頭上に大きな虹のアーチと虹色の輪 */
     private static void rainbowFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.14, 0), 0xFF8AD8, 9, 0);
+        Fx.sprite(w, Particles.IMPACT, p.getPos().add(0, 1.2, 0), 0xFF8AD8, 3, 0);
         Vec3d side = sideOf(p);
         Vec3d center = p.getPos();
         Tasks.run(age -> {
@@ -602,6 +656,8 @@ public final class Show {
     /** ハム: 地面が割れて赤い柱と岩が突き上がる */
     private static void quakeFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.14, 0), 0xFF3010, 9, 0);
+        Fx.sprite(w, Particles.IMPACT, p.getPos().add(0, 1.2, 0), 0xFF3010, 3, 0);
         Vec3d center = p.getPos().add(0, 0.15, 0);
         for (int i = 0; i < 10; i++) {
             double a = Math.PI * 2 * i / 10;
@@ -624,6 +680,8 @@ public final class Show {
     /** ヒレ: きのこ雲と大きな歯車 */
     private static void mushroomFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.14, 0), 0xFFA030, 9, 0);
+        Fx.sprite(w, Particles.IMPACT, p.getPos().add(0, 1.2, 0), 0xFFA030, 3, 0);
         Vec3d center = p.getPos();
         Tasks.run(age -> {
             double top = Math.min(age, 14) * 0.5;
@@ -644,6 +702,8 @@ public final class Show {
     /** ギン: 残像が集まって、光になってはじける */
     private static void shatterFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.14, 0), 0xFFF0A0, 9, 0);
+        Fx.sprite(w, Particles.IMPACT, p.getPos().add(0, 1.2, 0), 0xFFF0A0, 3, 0);
         Vec3d center = p.getPos();
         ParticleEffect light = fade(0xFFFFFF, 0xFFD860, 1f);
         Tasks.run(age -> {
@@ -668,6 +728,8 @@ public final class Show {
     /** ハイセ: 頭上に光の文字で CLEAR */
     private static void clearFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.14, 0), 0x60F0FF, 9, 0);
+        Fx.sprite(w, Particles.IMPACT, p.getPos().add(0, 1.2, 0), 0x60F0FF, 3, 0);
         Vec3d center = p.getPos().add(0, 3.2, 0);
         // クリアのファンファーレ
         Fx.chip(p, 6, 10, 13, 18, 13, 18, 22, 22);

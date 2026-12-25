@@ -168,12 +168,56 @@ def aura(frame):
     return small(im.filter(ImageFilter.GaussianBlur(9)), 64)
 
 
+def ring():
+    """衝撃波の輪"""
+    im, d = canvas(1024)
+    d.ellipse([40, 40, 984, 984], outline=(255, 255, 255, 255), width=46)
+    d.ellipse([130, 130, 894, 894], outline=(255, 255, 255, 120), width=14)
+    soft = im.filter(ImageFilter.GaussianBlur(26))
+    soft.alpha_composite(im)
+    return small(soft, 256)
+
+
+def slash(frame):
+    """斬撃の弧。コマが進むと先へ伸びて、後ろが消える"""
+    head, tail = [(120, 0), (215, 40), (250, 150)][frame]
+    im, d = canvas(1024)
+    n = 40
+    outer, inner = [], []
+    for i in range(n + 1):
+        t = i / n
+        a = math.radians(-160 + tail + (head - tail) * t)
+        w = 150 * math.sin(math.pi * t ** 1.6) + 4
+        outer.append((512 + math.cos(a) * 450, 512 + math.sin(a) * 450))
+        inner.append((512 + math.cos(a) * (450 - w), 512 + math.sin(a) * (450 - w)))
+    d.polygon(outer + inner[::-1], fill=(255, 255, 255, 255))
+    soft = im.filter(ImageFilter.GaussianBlur(22))
+    soft.alpha_composite(im)
+    return small(soft, 256)
+
+
+def impact(frame):
+    """当たった瞬間の星形の光"""
+    random.seed(11)
+    im, d = canvas()
+    inner = [34, 74, 120][frame]
+    pts = []
+    for i in range(20):
+        a = i / 20 * math.tau
+        r = (250 if i % 4 == 0 else 180 + random.uniform(-30, 30)) if i % 2 == 0 else inner + 22
+        pts.append((256 + math.cos(a) * r, 256 + math.sin(a) * r))
+    d.polygon(pts, fill=W)
+    d.ellipse([256 - inner, 256 - inner, 256 + inner, 256 + inner], fill=(255, 255, 255, 0 if frame else 255))
+    return small(im)
+
+
 def make(root):
     os.makedirs(root + '/textures/particle', exist_ok=True)
     os.makedirs(root + '/particles', exist_ok=True)
     sets = {'ink': [ink()], 'drop': [drop()], 'dab': [dab()], 'cursor': [cursor()], 'window': [window()], 'gear': [gear()],
             'gear_flat': [gear()], 'bit': [pixels(r) for r in BITS], 'clear': [clear()], 'glow': [glow()], 'spark': [spark()],
-            'aura': [aura(i) for i in range(4)]}
+            'aura': [aura(i) for i in range(4)],
+            'ring': [ring()], 'slash': [slash(i) for i in range(3)], 'impact': [impact(i) for i in range(3)]}
     for name, frames in sets.items():
         ids = []
         for i, im in enumerate(frames):

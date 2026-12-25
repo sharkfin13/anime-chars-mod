@@ -16,7 +16,7 @@ import net.minecraft.particle.SimpleParticleType;
  */
 final class HireParticle extends SpriteBillboardParticle {
     enum Kind {
-        INK(14), DROP(16), DAB(12), CURSOR(3), WINDOW(3), GEAR(4), GEAR_FLAT(4), BIT(14), CLEAR(32), GLOW(9), SPARK(10), AURA(11);
+        INK(14), DROP(16), DAB(12), CURSOR(3), WINDOW(3), GEAR(4), GEAR_FLAT(4), BIT(14), CLEAR(32), GLOW(9), SPARK(10), AURA(11), RING(10), SLASH(6), IMPACT(6);
 
         final int life;
 
@@ -42,7 +42,7 @@ final class HireParticle extends SpriteBillboardParticle {
         this.velocityZ = 0;
         this.collidesWithWorld = false;
         setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f);
-        boolean rotates = kind == Kind.GEAR || kind == Kind.GEAR_FLAT || kind == Kind.DAB || kind == Kind.INK;
+        boolean rotates = kind == Kind.GEAR || kind == Kind.GEAR_FLAT || kind == Kind.DAB || kind == Kind.INK || kind == Kind.SLASH || kind == Kind.IMPACT;
         this.angle = rotates ? turn : 0;
         this.prevAngle = this.angle;
         this.spin = kind == Kind.GEAR || kind == Kind.GEAR_FLAT ? (turn < 0 ? -0.18f : 0.18f) : 0;
@@ -66,6 +66,15 @@ final class HireParticle extends SpriteBillboardParticle {
         float t = age / (float) maxAge;
         angle += spin;
         switch (kind) {
+            case RING -> scale = size * (0.15f + 0.85f * (1f - (1f - t) * (1f - t)));
+            case SLASH -> {
+                scale = size * (0.85f + t * 0.35f);
+                setSpriteForAge(sprites);
+            }
+            case IMPACT -> {
+                scale = size * (0.5f + t * 0.8f);
+                setSpriteForAge(sprites);
+            }
             case DROP -> y -= age * 0.018;
             case BIT -> y += 0.05;
             case AURA -> {
@@ -89,7 +98,7 @@ final class HireParticle extends SpriteBillboardParticle {
     /** 床に寝かせる歯車は、カメラに向けずに水平にする */
     @Override
     public BillboardParticle.Rotator getRotator() {
-        if (kind == Kind.GEAR_FLAT) {
+        if (kind == Kind.GEAR_FLAT || kind == Kind.RING) {
             return (quaternion, camera, tickDelta) -> quaternion.rotationX((float) (-Math.PI / 2));
         }
         return super.getRotator();
@@ -118,11 +127,18 @@ final class HireParticle extends SpriteBillboardParticle {
         add(Particles.GLOW, Kind.GLOW);
         add(Particles.SPARK, Kind.SPARK);
         add(Particles.AURA, Kind.AURA);
+        add(Particles.RING, Kind.RING);
+        add(Particles.SLASH, Kind.SLASH);
+        add(Particles.IMPACT, Kind.IMPACT);
     }
 
     private static void add(SimpleParticleType type, Kind kind) {
         ParticleFactoryRegistry.getInstance().register(type, (FabricSpriteProvider sprites) ->
-                (parameters, world, x, y, z, color, size, turn) ->
-                        new HireParticle(world, x, y, z, (int) color, (float) size, (float) turn, kind, sprites));
+                (parameters, world, x, y, z, color, size, turn) -> {
+                    // ヒットと大きな衝撃波は、近くにいると画面がゆれる
+                    if (kind == Kind.IMPACT) Shake.add(0.35f, x, y, z);
+                    if (kind == Kind.RING && size >= 3) Shake.add(1f, x, y, z);
+                    return new HireParticle(world, x, y, z, (int) color, (float) size, (float) turn, kind, sprites);
+                });
     }
 }
