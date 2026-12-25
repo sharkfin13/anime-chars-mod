@@ -397,4 +397,32 @@ final class Anims2 {
         Anims.k(b.body.y, "0,io,0 4,out,-0.3 10,lin,-0.25 16,lin,-0.25 22,lin,-0.2 24,exp,-0.25 30,io,-0.2 36,back,0 46,io,0");
         Anims.k(b.body.yaw, "0,io,0 4,out,0 10,lin,6.2832 16,lin,12.5664 22,lin,18.8496 24,exp,18.8496 30,io,18.8496 36,back,18.8496 46,io,18.8496");
     }
+
+    static void a26(KeyframeAnimation.AnimationBuilder b) {
+        b.endTick = 16;
+        b.stopTick = 20;
+        Anims.k(b.rightArm.pitch, "0,io,0 2,exp,-0.6109 10,io,-0.6109 16,back,0");
+        Anims.k(b.rightArm.yaw, "0,io,0 2,exp,-0.1396 10,io,-0.1396 16,back,0");
+        Anims.k(b.rightArm.roll, "0,io,0 2,exp,0.1047 10,io,0.1047 16,back,0.1745");
+        Anims.k(b.rightArm.bend, "0,io,-0 2,exp,-0 10,io,-0 16,back,-0.1745");
+        Anims.k(b.leftArm.pitch, "0,io,0 2,exp,0.5236 10,io,0.5236 16,back,0");
+        Anims.k(b.leftArm.yaw, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.leftArm.roll, "0,io,0 2,exp,-0.9599 10,io,-0.9599 16,back,-0.1745");
+        Anims.k(b.leftArm.bend, "0,io,-0 2,exp,-0.5236 10,io,-0.5236 16,back,-0.1745");
+        Anims.k(b.rightLeg.pitch, "0,io,-0.5236 2,exp,-1.3614 10,io,-1.3614 16,back,0");
+        Anims.k(b.rightLeg.yaw, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.rightLeg.roll, "0,io,0.1745 2,exp,0.2793 10,io,0.2793 16,back,0.0698");
+        Anims.k(b.rightLeg.bend, "0,io,0.6981 2,exp,1.885 10,io,1.885 16,back,0");
+        Anims.k(b.leftLeg.pitch, "0,io,-0.5236 2,exp,0.6632 10,io,0.6632 16,back,0");
+        Anims.k(b.leftLeg.yaw, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.leftLeg.roll, "0,io,-0.1745 2,exp,-0.2443 10,io,-0.2443 16,back,-0.0698");
+        Anims.k(b.leftLeg.bend, "0,io,0.6981 2,exp,1.885 10,io,1.885 16,back,0");
+        Anims.k(b.torso.pitch, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.torso.yaw, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.torso.roll, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.torso.bend, "0,io,0 2,exp,1.0472 10,io,1.0123 16,back,0");
+        Anims.k(b.head.pitch, "0,io,0 2,exp,-0.733 10,io,-0.6981 16,back,0");
+        Anims.k(b.head.yaw, "0,io,0 2,exp,0 10,io,0 16,back,0");
+        Anims.k(b.body.y, "0,io,0 2,exp,-0.65 10,io,-0.65 16,back,0");
+    }
 }
