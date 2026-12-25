@@ -239,7 +239,7 @@ public final class Skills {
                         for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), rage ? 3 : 2)) {
                             if (done.add(e)) {
                                 hit(p, e, power);
-                                knock(p.getPos(), e, 1.6, 0.7);
+                                smash(p.getPos(), e, 3.2, 0.9);
                                 Fx.sound(p, "entity.player.attack.knockback", 1f, 0.7f);
                             }
                         }
@@ -252,12 +252,13 @@ public final class Skills {
                     for (LivingEntity e : enemies(p, fist, 2.5)) {
                         if (done.add(e)) {
                             hit(p, e, power);
-                            knock(p.getPos(), e, 1.6, 0.7);
+                            smash(p.getPos(), e, 3.2, 0.9);
                         }
                     }
                     if (rage) {
                         Show.rageBurst(w, fist);
                         blast(p, fist, 5, 10);
+                        for (LivingEntity e : enemies(p, fist, 5)) smash(fist, e, 3.0, 1.0);
                     }
                     Fx.sound(p, "entity.generic.explode", 0.8f, 1.2f);
                     return false;
@@ -279,6 +280,7 @@ public final class Skills {
                 effect(p, StatusEffects.JUMP_BOOST, 300, 1);
                 Fx.sound(p, "entity.ender_dragon.growl", 0.8f, 1.5f);
                 blast(p, p.getPos(), 5, 8);
+                for (LivingEntity e : enemies(p, p.getPos(), 5)) smash(p.getPos(), e, 3.0, 0.9);
                 Tasks.run(age -> {
                     if (!online(p, w)) return false;
                     Fx.spawn(w, Fx.dust(0xFF2818, 1.8f), p.getPos().add(0, 1, 0), 8, 0.45, 0.1);
@@ -291,7 +293,7 @@ public final class Skills {
                         for (LivingEntity e : enemies(p, last.getPos(), 3)) {
                             if (e != last) {
                                 hit(p, e, 8);
-                                knock(last.getPos(), e, 0.8, 0.5);
+                                smash(last.getPos(), e, 2.4, 0.8);
                             }
                         }
                     }
@@ -310,7 +312,12 @@ public final class Skills {
         // 大きすぎる相手は持ち上がらないので、なぐる
         if (target.getWidth() > (rage ? 4 : 2)) {
             hit(p, target, 18);
+            smash(p.getPos(), target, 1.6, 0.5);
             Show.punch(w, target.getBoundingBox().getCenter());
+            return;
+        }
+        if (rage) {
+            giantSwing(p, target);
             return;
         }
         Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
@@ -319,10 +326,6 @@ public final class Skills {
         Fx.sound(p, "entity.iron_golem.attack", 1.2f, 0.7f);
         Tasks.run(age -> {
             if (!online(p, w) || !target.isAlive()) return false;
-            if (rage && age >= 13) {
-                fling(p, target, dir);
-                return false;
-            }
             if (age < 13) {
                 Vec3d hands = age < 4 ? p.getPos().add(dir.multiply(1.2)).add(0, 0.4, 0) : p.getPos().add(0, 2.3, 0);
                 target.requestTeleport(hands.x, hands.y, hands.z);
@@ -331,7 +334,7 @@ public final class Skills {
                 return true;
             }
             if (age == 13) {
-                push(target, new Vec3d(dir.x * 2.1, 0.35, dir.z * 2.1));
+                push(target, new Vec3d(dir.x * 3.0, 0.45, dir.z * 3.0));
                 Fx.sound(p, "entity.ravager.attack", 1.2f, 0.9f);
                 return true;
             }
@@ -341,7 +344,7 @@ public final class Skills {
             for (LivingEntity e : enemies(p, at, 1.8)) {
                 if (done.add(e)) {
                     hit(p, e, 12);
-                    knock(p.getPos(), e, 1.2, 0.5);
+                    smash(p.getPos(), e, 2.6, 0.8);
                 }
             }
             if (age < 18 || (age < 34 && !target.isOnGround() && !target.horizontalCollision)) return true;
@@ -352,7 +355,7 @@ public final class Skills {
             for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), 3.5)) {
                 if (e != target) {
                     hit(p, e, 10);
-                    knock(target.getPos(), e, 0.9, 0.6);
+                    smash(target.getPos(), e, 2.2, 0.9);
                 }
             }
             return false;
@@ -362,6 +365,7 @@ public final class Skills {
     /** 全開タックル: 敵をつかんだまま一緒に空へ飛び、地面に叩き落とす */
     private static void skyDrop(ServerPlayerEntity p, List<LivingEntity> caught, Vec3d dir) {
         ServerWorld w = p.getServerWorld();
+        Show.anim(p, Chara.HAM, 24);
         Fx.sound(p, "entity.player.attack.knockback", 1.4f, 0.6f);
         for (LivingEntity e : caught) hit(p, e, 12);
         Show.rageBurst(w, p.getPos().add(dir).add(0, 1, 0));
@@ -387,11 +391,12 @@ public final class Skills {
             for (LivingEntity e : caught) {
                 e.fallDistance = 0;
                 hit(p, e, 24);
+                smash(p.getPos(), e, 3.4, 1.0);
             }
             for (LivingEntity e : enemies(p, ground.add(0, 1, 0), 5)) {
                 if (!caught.contains(e)) {
                     hit(p, e, 14);
-                    knock(ground, e, 1.2, 0.8);
+                    smash(ground, e, 2.8, 1.0);
                 }
             }
             return false;
@@ -404,6 +409,38 @@ public final class Skills {
         e.requestTeleport(to.x, to.y, to.z);
         push(e, Vec3d.ZERO);
         e.fallDistance = 0;
+    }
+
+    /** 全開ぶん投げの前半: つかんで3回ぶん回す。振り回した相手に当たった敵も吹っ飛ぶ */
+    private static void giantSwing(ServerPlayerEntity p, LivingEntity target) {
+        ServerWorld w = p.getServerWorld();
+        float yaw = p.getYaw();
+        Vec3d dir = Vec3d.fromPolar(0, yaw);
+        Set<LivingEntity> done = new HashSet<>();
+        done.add(target);
+        Fx.sound(p, "entity.iron_golem.attack", 1.4f, 0.6f);
+        Tasks.run(age -> {
+            if (!online(p, w) || !target.isAlive()) return false;
+            // 技の動きは、ふつうの投げの後に送られるので、ここで上書きする
+            if (age == 0) Show.anim(p, Chara.HAM, 25);
+            float turn = age < 4 ? 0 : Math.min(age - 4, 18) * 60;
+            Vec3d around = Vec3d.fromPolar(0, yaw + turn);
+            if (age < 22) {
+                carry(w, p, target, p.getPos().add(around.multiply(2.2)).add(0, age < 4 ? 0.4 : 1.0, 0));
+                if (age >= 4) {
+                    Show.swing(w, p.getPos().add(around.multiply(2.2)).add(0, 1.4, 0), age);
+                    for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), 2)) {
+                        if (done.add(e)) {
+                            hit(p, e, 12);
+                            smash(p.getPos(), e, 3.0, 0.8);
+                        }
+                    }
+                }
+                return true;
+            }
+            fling(p, target, dir);
+            return false;
+        });
     }
 
     /** 全開ぶん投げ: 空のかなたまで飛ばして、星になって爆発する */
@@ -430,7 +467,7 @@ public final class Skills {
                     for (LivingEntity e : enemies(p, step.add(0, 1, 0), 2)) {
                         if (done.add(e)) {
                             hit(p, e, 14);
-                            knock(from, e, 1.4, 0.7);
+                            smash(from, e, 3.0, 0.9);
                         }
                     }
                 }
@@ -451,7 +488,7 @@ public final class Skills {
             for (LivingEntity e : enemies(p, end, 6)) {
                 if (e != target) {
                     hit(p, e, 18);
-                    knock(end, e, 1.2, 0.8);
+                    smash(end, e, 2.8, 1.0);
                 }
             }
             return false;
@@ -480,7 +517,7 @@ public final class Skills {
                 for (LivingEntity e : enemies(p, p.getPos().add(look.multiply(2)).add(0, 1, 0), rage ? 3.4 : 2.6)) {
                     hit(p, e, last ? (rage ? 18 : 12) : (rage ? 4 : 3));
                     if (last) {
-                        knock(p.getPos(), e, 2.0, 0.7);
+                        smash(p.getPos(), e, 3.6, 1.0);
                     } else {
                         push(e, new Vec3d(look.x * 0.12, 0.05, look.z * 0.12));
                     }
@@ -504,10 +541,20 @@ public final class Skills {
                 for (LivingEntity e : enemies(p, at, 3)) {
                     if (done.add(e)) {
                         hit(p, e, 14);
-                        knock(from, e, 1.4, 0.8);
+                        smash(from, e, 3.0, 1.0);
                     }
                 }
             }
+            return age < 10;
+        });
+    }
+
+    /** ハムのぶっ飛ばし: 強く飛ばして、飛んでいく跡を残す */
+    private static void smash(Vec3d from, LivingEntity e, double strength, double up) {
+        knock(from, e, strength, up);
+        if (!(e.getWorld() instanceof ServerWorld w)) return;
+        Tasks.run(age -> {
+            if (!e.isRemoved() && age > 0) Show.blown(w, e.getBoundingBox().getCenter(), age);
             return age < 10;
         });
     }
