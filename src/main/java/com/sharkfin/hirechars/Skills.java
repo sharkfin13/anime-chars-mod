@@ -12,6 +12,7 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
@@ -33,13 +34,19 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 public final class Skills {
     public static final String DECOY_TAG = "hirechars_decoy";
     private static final Set<ArmorStandEntity> DECOYS = new HashSet<>();
+    /** 完全攻略の対象 (使った人ごとに1体) */
+    private static final Map<UUID, LivingEntity> MARKS = new HashMap<>();
+    private static final int WALKTHROUGH_TICKS = 20 * 30;
     private static final int[] RAINBOW = {0xFF3030, 0xFF9020, 0xFFE020, 0x40E040, 0x30B0FF, 0x5050FF, 0xC050FF};
 
     /** 発動できたら true (クールタイムに入る) */
@@ -657,58 +664,55 @@ public final class Skills {
                 });
             }
             default -> {
-                List<LivingEntity> targets = enemies(p, p.getPos(), 18).stream().limit(8).toList();
-                if (targets.isEmpty()) return noTarget(p);
-                effect(p, StatusEffects.RESISTANCE, 100, 2);
+                LivingEntity target = aimed(p, 32);
+                if (target == null) return noTarget(p);
+                MARKS.put(p.getUuid(), target);
+                effect(target, StatusEffects.GLOWING, WALKTHROUGH_TICKS, 0);
                 Fx.sound(p, "item.book.page_turn", 2f, 0.8f);
+                String weak = new String[]{"火", "氷", "雷", "衝撃"}[weakness(target)];
                 p.sendMessage(Text.literal("―― 攻略本 ――").withColor(0xC070FF), false);
-                for (LivingEntity e : targets) {
-                    effect(e, StatusEffects.GLOWING, 120, 0);
-                    String weak = new String[]{"火", "氷", "雷", "衝撃"}[weakness(e)];
-                    p.sendMessage(e.getName().copy().append("  HP " + (int) Math.ceil(e.getHealth()) + "/" + (int) e.getMaxHealth()
-                            + "  弱点: " + weak).withColor(0xE0C0FF), false);
-                }
+                p.sendMessage(target.getName().copy().append("  HP " + (int) Math.ceil(target.getHealth()) + "/" + (int) target.getMaxHealth()
+                        + "  弱点: " + weak).withColor(0xE0C0FF), false);
+                p.sendMessage(Text.literal("30秒間、この相手への攻撃が3倍!").withColor(0xFFD030), false);
                 Tasks.run(age -> {
-                    if (!online(p, w)) return false;
-                    // 読んでいる間は全員をロックオン
-                    if (age % 4 == 0 && age < 30) {
-                        for (LivingEntity e : targets) {
-                            if (e.isAlive()) Show.reticle(w, e.getPos().add(0, 0.2, 0), 1.6 - age * 0.035, age * 0.15);
+                    // 使い直したら古いほうは終わる
+                    if (MARKS.get(p.getUuid()) != target) return false;
+                    if (target.isDead()) {
+                        MARKS.remove(p.getUuid());
+                        if (online(p, w)) {
+                            p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("CLEAR!").withColor(0xFFD030)));
+                            Fx.sound(p, "ui.toast.challenge_complete", 1f, 1.2f);
+                            Show.clearFinale(p);
                         }
+                        return false;
                     }
-                    // 読み終わってから弱点に3回連続で攻撃
-                    if (age == 30 || age == 45 || age == 60) {
-                        for (LivingEntity e : targets) {
-                            if (!e.isAlive()) continue;
-                            Vec3d at = e.getBoundingBox().getCenter();
-                            Show.dataSword(w, at, Vec3d.fromPolar(0, p.getYaw() + 90));
-                            switch (weakness(e)) {
-                                case 0 -> {
-                                    Fx.spawn(w, ParticleTypes.FLAME, at, 40, 0.4, 0.08);
-                                    e.setOnFireFor(3);
-                                }
-                                case 1 -> {
-                                    Fx.spawn(w, ParticleTypes.SNOWFLAKE, at, 40, 0.4, 0.1);
-                                    effect(e, StatusEffects.SLOWNESS, 60, 3);
-                                }
-                                case 2 -> Fx.line(w, ParticleTypes.ELECTRIC_SPARK, at.add(0, 4, 0), at);
-                                default -> {
-                                    Fx.spawn(w, ParticleTypes.CRIT, at, 30, 0.4, 0.3);
-                                    push(e, new Vec3d(0, 0.5, 0));
-                                }
-                            }
-                            hit(p, e, 10);
-                        }
-                        Fx.sound(p, "entity.player.attack.crit", 1.5f, 0.8f + age * 0.01f);
+                    if (age >= WALKTHROUGH_TICKS || !online(p, w) || !target.isAlive()) {
+                        MARKS.remove(p.getUuid());
+                        target.removeStatusEffect(StatusEffects.GLOWING);
+                        p.sendMessage(Text.literal("攻略が終わった").withColor(0xAAAAAA), true);
+                        return false;
                     }
-                    if (age < 75) return true;
-                    p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("CLEAR!").withColor(0xFFD030)));
-                    Fx.sound(p, "ui.toast.challenge_complete", 1f, 1.2f);
-                    return false;
+                    // 対象をロックオンし続ける
+                    if (age % 4 == 0) Show.reticle(w, target.getPos().add(0, 0.2, 0), target.getWidth() + 0.5, age * 0.15);
+                    return true;
                 });
             }
         }
         return true;
+    }
+
+    /** 完全攻略の対象を攻撃したとき、ダメージを3倍にする */
+    public static float boost(LivingEntity victim, DamageSource source, float amount) {
+        if (victim.getWorld().isClient || amount <= 0 || !(source.getAttacker() instanceof ServerPlayerEntity p)
+                || MARKS.get(p.getUuid()) != victim) {
+            return amount;
+        }
+        if (victim.timeUntilRegen <= 10) {
+            ServerWorld w = p.getServerWorld();
+            Show.dataSword(w, victim.getBoundingBox().getCenter(), Vec3d.fromPolar(0, p.getYaw() + 90));
+            Fx.sound(p, "entity.player.attack.crit", 1.2f, 1.4f);
+        }
+        return amount * 3;
     }
 
     private static int weakness(LivingEntity e) {
