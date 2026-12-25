@@ -230,13 +230,30 @@ def meteor():
     return small(im)
 
 
+def box():
+    """ガムテープを貼った段ボール箱"""
+    im, d = canvas()
+    edge = (90, 60, 30, 255)
+    d.polygon([(70, 160), (160, 80), (460, 80), (390, 160)], fill=(214, 170, 112, 255), outline=edge, width=8)
+    d.polygon([(390, 160), (460, 80), (460, 350), (390, 440)], fill=(140, 100, 60, 255), outline=edge, width=8)
+    d.rectangle([70, 160, 390, 440], fill=(184, 138, 84, 255), outline=edge, width=8)
+    d.polygon([(200, 160), (290, 80), (340, 80), (250, 160)], fill=(235, 215, 160, 255))
+    d.rectangle([200, 160, 250, 250], fill=(228, 206, 150, 255))
+    for x in (110, 150):
+        d.line([(x, 400), (x, 330)], fill=edge, width=10)
+        d.line([(x - 18, 352), (x, 328), (x + 18, 352)], fill=edge, width=10)
+    d.line([(280, 330), (355, 330)], fill=(200, 60, 40, 255), width=14)
+    d.line([(280, 365), (340, 365)], fill=(200, 60, 40, 255), width=14)
+    return small(im)
+
+
 def make(root):
     os.makedirs(root + '/textures/particle', exist_ok=True)
     os.makedirs(root + '/particles', exist_ok=True)
     sets = {'ink': [ink()], 'drop': [drop()], 'dab': [dab()], 'cursor': [cursor()], 'window': [window()], 'gear': [gear()],
             'gear_flat': [gear()], 'bit': [pixels(r) for r in BITS], 'clear': [clear()], 'glow': [glow()], 'spark': [spark()],
             'aura': [aura(i) for i in range(4)],
-            'ring': [ring()], 'slash': [slash(i) for i in range(3)], 'impact': [impact(i) for i in range(3)], 'meteor': [meteor()]}
+            'ring': [ring()], 'slash': [slash(i) for i in range(3)], 'impact': [impact(i) for i in range(3)], 'meteor': [meteor()], 'box': [box()]}
     for name, frames in sets.items():
         ids = []
         for i, im in enumerate(frames):

@@ -83,6 +83,14 @@ public final class Show {
         }
     }
 
+    /** 飛びこんで打ちこむ拳の衝撃 */
+    static void punch(ServerWorld w, Vec3d at) {
+        Fx.sprite(w, Particles.IMPACT, at, 0xFFFFFF, 1.4, 0);
+        Fx.sprite(w, Particles.IMPACT, at, 0xFF3010, 2.4, 0.4);
+        Fx.sprite(w, Particles.RING, at.add(0, -0.85, 0), 0xFF8020, 3.2, 0);
+        Fx.spawn(w, ParticleTypes.EXPLOSION, at, 2, 0.3, 0);
+    }
+
     /** 技を出した瞬間の演出。奥義は衝撃波が3回広がる */
     static void castFx(ServerPlayerEntity p, int kind, int slot) {
         ServerWorld w = p.getServerWorld();
@@ -340,25 +348,81 @@ public final class Show {
         });
     }
 
+    /** 段ボールスマッシュ: 持ち上げて、叩きつけて、箱がはじける */
+    static void boxSlam(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d forward = Vec3d.fromPolar(0, p.getYaw());
+        Tasks.run(age -> {
+            Vec3d feet = p.getPos();
+            Vec3d over = feet.add(0, 3.1, 0);
+            Vec3d land = feet.add(forward.multiply(3)).add(0, 0.9, 0);
+            if (age < 5) {
+                Fx.sprite(w, Particles.BOX, feet.add(forward.multiply(1.2 - age * 0.24)).add(0, 0.6 + age * 0.5, 0), 0xFFFFFF, 1.0 + age * 0.1, 0);
+                return true;
+            }
+            if (age < 12) {
+                Fx.sprite(w, Particles.BOX, over, 0xFFFFFF, 1.5, Math.sin(age * 1.7) * 0.08);
+                if (age == 7) Fx.sprite(w, Particles.GLOW, over, 0xFF4010, 2.2, 0);
+                return true;
+            }
+            if (age < 15) {
+                double k = (age - 11) / 4.0;
+                Vec3d at = over.lerp(land, k).add(0, Math.sin(k * 3.14) * 0.8, 0);
+                Fx.sprite(w, Particles.BOX, at, 0xFFFFFF, 1.6, k * 0.9);
+                return true;
+            }
+            Vec3d ground = land.add(0, -0.75, 0);
+            Fx.sprite(w, Particles.RING, ground, 0xFF8020, 4.5, 0);
+            Fx.sprite(w, Particles.RING, ground, 0xFFFFFF, 3, 0);
+            Fx.sprite(w, Particles.IMPACT, land, 0xFFC060, 3, 0.3);
+            Fx.spawn(w, ParticleTypes.EXPLOSION, land, 3, 0.8, 0);
+            Fx.spawn(w, Fx.dust(0xB08850, 2f), land, 60, 1.2, 0.3);
+            for (int i = 0; i < 8; i++) {
+                crack(w, ground, new Vec3d(Math.cos(i * 0.785), 0, Math.sin(i * 0.785)), Fx.dust(0x806040, 1.6f));
+            }
+            scraps(w, land);
+            return false;
+        });
+    }
+
+    /** はじけた箱が小さくなって飛び散る */
+    private static void scraps(ServerWorld w, Vec3d from) {
+        Tasks.run(age -> {
+            for (int i = 0; i < 6; i++) {
+                Vec3d at = around(from, i * 1.047, 0.5 + age * 0.4, age * 0.35 - age * age * 0.045);
+                Fx.sprite(w, Particles.BOX, at, 0xFFFFFF, 0.35, age * 0.7 + i);
+            }
+            return age < 8;
+        });
+    }
+
     private static void ham(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
         ParticleEffect red = fade(0xFF2010, 0x300000, 2f);
         ParticleEffect cardboard = Fx.dust(0xB08850, 1.6f);
         switch (slot) {
             case 0 -> {
-                aura(p, 14, 0.9, 2.4);
-                wave(w, red, p.getPos().add(0, 0.1, 0), 3, 5, 0);
+                // 地面を蹴り割る
+                Vec3d feet = p.getPos().add(0, 0.15, 0);
+                Fx.sprite(w, Particles.RING, feet, 0xFF3010, 3.2, 0);
+                Fx.sprite(w, Particles.RING, feet, 0xFFFFFF, 2.0, 0);
+                Fx.sprite(w, Particles.IMPACT, feet.add(0, 0.4, 0), 0xFFB060, 1.8, 0.3);
+                for (int i = 0; i < 8; i++) {
+                    double a = Math.PI * 2 * i / 8;
+                    crack(w, feet, new Vec3d(Math.cos(a), 0, Math.sin(a)), Fx.dust(0x806040, 1.6f));
+                }
                 Tasks.run(age -> {
+                    if (age < 3) return true;
+                    if (age == 3) {
+                        aura(p, 10, 0.9, 2.4);
+                        wave(w, red, p.getPos().add(0, 0.1, 0), 3, 5, 0);
+                    }
                     ghost(w, p.getPos(), p.getYaw(), red);
-                    return age < 9;
+                    Fx.sprite(w, Particles.GLOW, p.getPos().add(0, 1, 0), 0xFF4010, 1.1, 0);
+                    return age < 13;
                 });
             }
-            case 1 -> {
-                aura(p, 100, 1.1, 2.2);
-                for (int i = 0; i < 6; i++) {
-                    frame(w, cardboard, around(p.getPos(), i * Math.PI / 3, 1.3, 1.1), Vec3d.fromPolar(0, i * 60), 0.45);
-                }
-            }
+            case 1 -> boxSlam(p);
             case 2 -> {
                 aura(p, 30, 1.0, 2.8);
                 wave(w, red, p.getPos().add(0, 1, 0), 3, 6, 0);
