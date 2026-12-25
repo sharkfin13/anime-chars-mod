@@ -47,6 +47,13 @@ import net.minecraft.item.ArmorMaterial;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.util.math.Vec3d;
 
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.RaycastContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import java.util.Arrays;
 import java.util.List;
 
@@ -75,6 +82,8 @@ public enum Gear {
     SIGHT(3, "高解像度ゴーグル", "暗視と水中呼吸が付き、周りの敵が光って見える");
 
     private static final String KEY = "hirechars_gear";
+    private static final String UNTIL = "hirechars_until";
+    private static final int LIFETIME = 20 * 60 * 3;
     private static final Map<Gear, Item> ITEMS = new EnumMap<>(Gear.class);
 
     final int rank;
@@ -170,6 +179,21 @@ public enum Gear {
 
     static void register() {
         registerItems();
+        // 期限が切れたガチャのアイテムを持ち物から消す
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTicks() % 20 != 0) return;
+            long now = server.getOverworld().getTime();
+            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+                for (int i = 0; i < player.getInventory().size(); i++) {
+                    ItemStack held = player.getInventory().getStack(i);
+                    long until = held.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt().getLong(UNTIL);
+                    if (until > 0 && now >= until) {
+                        player.sendMessage(Text.literal("ガチャのアイテムが消えた").withColor(0xAAAAAA), true);
+                        player.getInventory().setStack(i, ItemStack.EMPTY);
+                    }
+                }
+            }
+        });
         AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> {
             if (player instanceof ServerPlayerEntity p && target instanceof LivingEntity victim && !p.isSpectator()) {
                 Gear gear = of(p.getStackInHand(hand));
@@ -213,19 +237,46 @@ public enum Gear {
         Gear gear = pool.get(w.random.nextInt(pool.size()));
         ItemStack stack = gear.create(w);
         p.sendMessage(Text.literal(paid ? "課金した! ガチャを回す…" : "無料ガチャを回す…").withColor(0xFF8AD8), false);
-        Tasks.run(age -> {
-            if (age < 30) {
-                Fx.burst(w, p.getPos().add(0, 2.4, 0), COLORS[w.random.nextInt(COLORS.length)], 8, 0.3);
-                if (age % 5 == 0) Fx.sound(p, "block.note_block.hat", 1f, 1f + age * 0.03f);
-                return true;
-            }
+        // たまに低いレア度の色で降ってきて、途中で色が変わる
+        int shown = rank > 0 && w.random.nextInt(100) < 30 ? w.random.nextInt(rank) : rank;
+        Vec3d land = landing(p);
+        Show.meteor(p, rank, shown, land);
+        Tasks.later(46, () -> {
             p.sendMessage(Text.literal("【" + RANKS[rank] + "】" + gear.label + " が出た!").withColor(COLORS[rank]), false);
-            Fx.burst(w, p.getPos().add(0, 1.5, 0), COLORS[rank], 40 + rank * 40, 0.8);
-            Fx.sound(p, rank >= 2 ? "ui.toast.challenge_complete" : "block.note_block.bell", 1f, 1f);
             ItemStack give = stack.copy();
-            if (p.isDisconnected() || !p.giveItemStack(give)) p.dropItem(give, false);
-            return false;
+            // ガチャのアイテムは3分で消える
+            long until = w.getServer().getOverworld().getTime() + LIFETIME;
+            NbtComponent.set(DataComponentTypes.CUSTOM_DATA, give, nbt -> nbt.putLong(UNTIL, until));
+            p.sendMessage(Text.literal("このアイテムは3分で消える").withColor(0xAAAAAA), false);
+            BlockPos pos = BlockPos.ofFloored(land);
+            // 溶岩の上や奈落に落ちるときは、直接わたす
+            if (w.getFluidState(pos).isIn(FluidTags.LAVA) || w.getFluidState(pos.down()).isIn(FluidTags.LAVA) || land.y < w.getBottomY() + 1) {
+                if (p.isDisconnected() || !p.giveItemStack(give)) p.dropItem(give, false);
+                return;
+            }
+            ItemEntity item = new ItemEntity(w, land.x, land.y + 0.4, land.z, give, 0, 0.32, 0);
+            item.setPickupDelay(20);
+            item.setOwner(p.getUuid());
+            item.setGlowing(true);
+            item.setCustomName(Text.literal("【" + RANKS[rank] + "】" + gear.label).withColor(COLORS[rank]));
+            item.setCustomNameVisible(true);
+            w.spawnEntity(item);
+            Tasks.later(LIFETIME, () -> {
+                if (item.isAlive()) item.discard();
+            });
         });
+    }
+
+    /** 隕石が落ちる場所: 目の前4ブロックの地面 (壁があれば手前) */
+    private static Vec3d landing(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d forward = Vec3d.fromPolar(0, p.getYaw());
+        Vec3d eye = p.getEyePos();
+        Vec3d ahead = eye.add(forward.multiply(4));
+        BlockHitResult wall = w.raycast(new RaycastContext(eye, ahead, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));
+        if (wall.getType() != HitResult.Type.MISS) ahead = wall.getPos().subtract(forward.multiply(0.5));
+        BlockHitResult ground = w.raycast(new RaycastContext(ahead, ahead.add(0, -14, 0), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.ANY, p));
+        return ground.getType() == HitResult.Type.MISS ? new Vec3d(ahead.x, p.getY(), ahead.z) : ground.getPos();
     }
 
     private static void enchant(ServerWorld w, ItemStack stack, RegistryKey<Enchantment> key, int level) {
