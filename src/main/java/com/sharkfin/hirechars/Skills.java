@@ -1,5 +1,6 @@
 package com.sharkfin.hirechars;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
@@ -102,7 +103,12 @@ public final class Skills {
         e.timeUntilRegen = 0;
         Chara c = HireChars.charaOf(p);
         if (c != null) Show.impact(p.getServerWorld(), c.ordinal(), e.getPos().add(0, e.getHeight() * 0.6, 0));
-        e.damage(p.getServerWorld().getDamageSources().playerAttack(p), damage);
+        float before = e.getHealth() + e.getAbsorptionAmount();
+        if (!e.damage(p.getServerWorld().getDamageSources().playerAttack(p), damage) || c == null) return;
+        float dealt = Math.max(0, before - e.getHealth() - e.getAbsorptionAmount());
+        boolean kill = e.isDead();
+        ServerPlayNetworking.send(p, new Net.Hit(c.ordinal(), Math.round(dealt * 10), kill ? 1 : 0));
+        if (kill) Show.ko(p.getServerWorld(), c.ordinal(), e.getPos().add(0, e.getHeight() * 0.5, 0));
     }
 
     private static void push(Entity e, Vec3d velocity) {
