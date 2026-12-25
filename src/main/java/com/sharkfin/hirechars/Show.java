@@ -91,6 +91,17 @@ public final class Show {
         Fx.spawn(w, ParticleTypes.EXPLOSION, at, 2, 0.3, 0);
     }
 
+    /** とどめ: 大きくはじける */
+    static void ko(ServerWorld w, int kind, Vec3d at) {
+        int[] theme = {0xFF4060, 0xFF3010, 0xFFB030, 0xFFF0A0, 0x60F0FF};
+        Fx.sprite(w, Particles.IMPACT, at, theme[kind], 2.0, 0.2);
+        Fx.sprite(w, Particles.GLOW, at, theme[kind], 1.6, 0);
+        Fx.sprite(w, Particles.RING, at.add(0, -0.7, 0), theme[kind], 2.2, 0);
+        for (int i = 0; i < 12; i++) Fx.sprite(w, Particles.SPARK, around(at, i * 0.524, 1.5, (i % 3) * 0.6 - 0.4), 0xFFF4B0, 0.55, 0);
+        Fx.soundAt(w, at, "entity.firework_rocket.blast", 1.4f, 0.9f);
+        Fx.soundAt(w, at, "block.glass.break", 0.9f, 0.7f);
+    }
+
     /** 技を出した瞬間の演出。奥義は衝撃波が3回広がる */
     static void castFx(ServerPlayerEntity p, int kind, int slot) {
         ServerWorld w = p.getServerWorld();

@@ -87,7 +87,20 @@ public final class Net {
         }
     }
 
+    /** 技が当たった。damage は10倍した値 */
+    public record Hit(int chara, int damage, int kill) implements CustomPayload {
+        public static final CustomPayload.Id<Hit> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "hit"));
+        public static final PacketCodec<RegistryByteBuf, Hit> CODEC = PacketCodec.tuple(
+                PacketCodecs.VAR_INT, Hit::chara, PacketCodecs.VAR_INT, Hit::damage, PacketCodecs.VAR_INT, Hit::kill, Hit::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(Hit.ID, Hit.CODEC);
         PayloadTypeRegistry.playS2C().register(Anim.ID, Anim.CODEC);
         PayloadTypeRegistry.playC2S().register(CopySelect.ID, CopySelect.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenCopy.ID, OpenCopy.CODEC);

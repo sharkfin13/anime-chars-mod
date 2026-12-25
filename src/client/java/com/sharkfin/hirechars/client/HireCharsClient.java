@@ -29,6 +29,7 @@ public class HireCharsClient implements ClientModInitializer {
     private static final int[] cooldown = new int[4];
     private static int cutinChara = -1;
     private static long cutinStart;
+    private static final long[] readyAt = new long[4];
 
     @Override
     public void onInitializeClient() {
@@ -51,7 +52,11 @@ public class HireCharsClient implements ClientModInitializer {
                 if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(selected));
             }
             for (int i = 0; i < 4; i++) {
-                if (cooldown[i] > 0 && !client.isPaused()) cooldown[i]--;
+                if (cooldown[i] > 0 && !client.isPaused() && --cooldown[i] == 0) {
+                    // また使えるようになった合図
+                    readyAt[i] = System.currentTimeMillis();
+                    Juice.ready();
+                }
                 while (keys[i].wasPressed()) {
                     if (client.player == null || chara < 0) continue;
                     ClientPlayNetworking.send(new Net.Cast(i));
@@ -71,8 +76,14 @@ public class HireCharsClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.Anim.ID, (a, context) -> {
             Poses.play(a.entity(), a.pose());
-            if (a.pose() < 20 && context.player() != null && a.entity() == context.player().getId()) ScreenFx.play(a.pose());
+            if (a.pose() < 20 && context.player() != null && a.entity() == context.player().getId()) {
+                ScreenFx.play(a.pose());
+                // 技を出した勢いで視野が広がる
+                Juice.kick(a.pose() % 4 == 3 ? 0.22f : 0.1f);
+                if (a.pose() % 4 == 3) Juice.flash(0.8f);
+            }
         });
+        ClientPlayNetworking.registerGlobalReceiver(Net.Hit.ID, (h, context) -> Juice.hit(h));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cutin.ID, (c, context) -> {
             cutinChara = c.chara();
             cutinStart = System.currentTimeMillis();
@@ -81,6 +92,7 @@ public class HireCharsClient implements ClientModInitializer {
             chara = -1;
             cutinChara = -1;
             ScreenFx.clear();
+            Juice.clear();
             CommandInput.clear();
         });
         Poses.register();
@@ -116,11 +128,15 @@ public class HireCharsClient implements ClientModInitializer {
                     ctx.fill(x - 3, row - 1, x - 1, row + 13, 0xFF000000 | c.color);
                     text = "▶" + text;
                 }
+                // 使えるようになった行は一瞬光る
+                long since = System.currentTimeMillis() - readyAt[i];
+                if (since < 600) ctx.fill(x - 3, row - 1, x + 127, row + 13, ((int) (170 * (1 - since / 600f)) << 24) | c.color);
                 ctx.drawTextWithShadow(client.textRenderer, text, x, row + 1, cooldown[i] > 0 ? 0xFF808080 : 0xFFFFE080);
             }
         }
 
         ScreenFx.render(ctx, width, height);
+        Juice.render(ctx, width, height);
         CommandInput.render(ctx, width, height);
 
         // 奥義のカットイン
