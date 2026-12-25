@@ -203,6 +203,7 @@ public final class Skills {
             case 0 -> {
                 Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
                 Set<LivingEntity> done = new HashSet<>();
+                List<LivingEntity> carried = new ArrayList<>();
                 // オーラ全開中は、遠くまで炎をまいて飛び、最後に爆発する
                 boolean rage = raging(p);
                 double speed = rage ? 2.0 : 1.6;
@@ -241,10 +242,14 @@ public final class Skills {
                         }
                         for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), rage ? 3 : 2)) {
                             if (done.add(e)) {
-                                hit(p, e, power);
-                                smash(p.getPos(), e, 3.2, 0.9);
+                                hit(p, e, rage ? power : 6);
+                                if (rage || e.getWidth() > 2) smash(p.getPos(), e, 3.2, 0.9);
+                                else carried.add(e);
                                 Fx.sound(p, "entity.player.attack.knockback", 1f, 0.7f);
                             }
+                        }
+                        for (LivingEntity e : carried) {
+                            if (e.isAlive()) carry(w, p, e, p.getPos().add(dir.multiply(1.6)));
                         }
                         return true;
                     }
@@ -252,11 +257,25 @@ public final class Skills {
                     push(p, new Vec3d(dir.x * 0.3, 0, dir.z * 0.3));
                     Vec3d fist = p.getPos().add(dir.multiply(1.6)).add(0, 1, 0);
                     Show.punch(w, fist);
-                    for (LivingEntity e : enemies(p, fist, 2.5)) {
-                        if (done.add(e)) {
-                            hit(p, e, power);
-                            smash(p.getPos(), e, 3.2, 0.9);
-                        }
+                    Set<LivingEntity> targets = new HashSet<>(carried);
+                    targets.addAll(enemies(p, fist, 2.5));
+                    for (LivingEntity e : targets) {
+                        if (!e.isAlive()) continue;
+                        hit(p, e, power);
+                        // 通常はかなたまでぶっ飛ばして星にする
+                        if (!rage && e.getWidth() <= 2) fling(p, e, dir, 2.2, 18, 8, 3);
+                        else smash(p.getPos(), e, 3.2, 0.9);
+                    }
+                    if (!rage) {
+                        // 拳の煙を払う
+                        Tasks.run(a -> {
+                            if (!online(p, w)) return false;
+                            if (a < 15) return true;
+                            Vec3d hand = p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 50).multiply(0.9)).add(0, 1.1, 0);
+                            Fx.spawn(w, ParticleTypes.CLOUD, hand, 10, 0.15, 0.06);
+                            Fx.sound(p, "entity.player.attack.sweep", 0.8f, 1.6f);
+                            return false;
+                        });
                     }
                     if (rage) {
                         Show.rageBurst(w, fist);
@@ -319,50 +338,7 @@ public final class Skills {
             Show.punch(w, target.getBoundingBox().getCenter());
             return;
         }
-        if (rage) {
-            giantSwing(p, target);
-            return;
-        }
-        Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
-        Set<LivingEntity> done = new HashSet<>();
-        done.add(target);
-        Fx.sound(p, "entity.iron_golem.attack", 1.2f, 0.7f);
-        Tasks.run(age -> {
-            if (!online(p, w) || !target.isAlive()) return false;
-            if (age < 13) {
-                Vec3d hands = age < 4 ? p.getPos().add(dir.multiply(1.2)).add(0, 0.4, 0) : p.getPos().add(0, 2.3, 0);
-                target.requestTeleport(hands.x, hands.y, hands.z);
-                push(target, Vec3d.ZERO);
-                target.fallDistance = 0;
-                return true;
-            }
-            if (age == 13) {
-                push(target, new Vec3d(dir.x * 3.0, 0.45, dir.z * 3.0));
-                Fx.sound(p, "entity.ravager.attack", 1.2f, 0.9f);
-                return true;
-            }
-            // 飛んでいく途中でぶつかった敵も巻きこむ
-            Vec3d at = target.getBoundingBox().getCenter();
-            Show.trail(w, at);
-            for (LivingEntity e : enemies(p, at, 1.8)) {
-                if (done.add(e)) {
-                    hit(p, e, 12);
-                    smash(p.getPos(), e, 2.6, 0.8);
-                }
-            }
-            if (age < 18 || (age < 34 && !target.isOnGround() && !target.horizontalCollision)) return true;
-            Show.throwLand(w, target.getPos());
-            Fx.soundAt(w, target.getPos(), "entity.generic.explode", 1f, 0.8f);
-            target.fallDistance = 0;
-            hit(p, target, 16);
-            for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), 3.5)) {
-                if (e != target) {
-                    hit(p, e, 10);
-                    smash(target.getPos(), e, 2.2, 0.9);
-                }
-            }
-            return false;
-        });
+        giantSwing(p, target);
     }
 
     /** 全開タックル: 敵をつかんだまま一緒に空へ飛び、地面に叩き落とす */
@@ -421,44 +397,56 @@ public final class Skills {
         Vec3d dir = Vec3d.fromPolar(0, yaw);
         Set<LivingEntity> done = new HashSet<>();
         done.add(target);
+        boolean rage = raging(p);
+        // 全開中は3回転、通常は2回転
+        int release = rage ? 22 : 16;
         Fx.sound(p, "entity.iron_golem.attack", 1.4f, 0.6f);
         Tasks.run(age -> {
             if (!online(p, w) || !target.isAlive()) return false;
             // 技の動きは、ふつうの投げの後に送られるので、ここで上書きする
-            if (age == 0) Show.anim(p, Chara.HAM, 25);
-            float turn = age < 4 ? 0 : Math.min(age - 4, 18) * 60;
+            if (age == 0 && rage) Show.anim(p, Chara.HAM, 25);
+            float turn = age < 4 ? 0 : Math.min(age - 4, release - 4) * 60;
             Vec3d around = Vec3d.fromPolar(0, yaw + turn);
-            if (age < 22) {
+            if (age < release) {
                 carry(w, p, target, p.getPos().add(around.multiply(2.2)).add(0, age < 4 ? 0.4 : 1.0, 0));
                 if (age >= 4) {
                     Show.swing(w, p.getPos().add(around.multiply(2.2)).add(0, 1.4, 0), age);
                     for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), 2)) {
                         if (done.add(e)) {
-                            hit(p, e, 12);
+                            hit(p, e, rage ? 12 : 8);
                             smash(p.getPos(), e, 3.0, 0.8);
                         }
                     }
                 }
                 return true;
             }
-            fling(p, target, dir);
+            if (rage) fling(p, target, dir, 3.0, 26, 30, 0);
+            else fling(p, target, dir, 2.2, 18, 16, 0);
             return false;
         });
     }
 
-    /** 全開ぶん投げ: 空のかなたまで飛ばして、星になって爆発する */
-    private static void fling(ServerPlayerEntity p, LivingEntity target, Vec3d dir) {
+    /** 空のかなたまで飛ばして、星になって爆発する。hold は当たった形で止まる時間 */
+    private static void fling(ServerPlayerEntity p, LivingEntity target, Vec3d dir,
+            double speed, int ticks, float damage, int hold) {
         ServerWorld w = p.getServerWorld();
         Vec3d from = target.getPos();
         Set<LivingEntity> done = new HashSet<>();
         done.add(target);
         Fx.sound(p, "entity.ravager.attack", 1.6f, 0.7f);
         Fx.sound(p, "entity.firework_rocket.launch", 2f, 0.6f);
-        Show.rageBurst(w, from.add(0, 1, 0));
+        boolean big = speed >= 3;
+        if (big) Show.rageBurst(w, from.add(0, 1, 0));
+        else Show.punch(w, from.add(0, 1, 0));
         Tasks.run(age -> {
             if (!online(p, w) || !target.isAlive()) return false;
-            int t = age + 1;
-            Vec3d next = from.add(dir.multiply(3.0 * t)).add(0, 0.6 * t - 0.006 * t * t, 0);
+            if (age < hold) {
+                target.requestTeleport(from.x, from.y, from.z);
+                push(target, Vec3d.ZERO);
+                return true;
+            }
+            int t = age - hold + 1;
+            Vec3d next = from.add(dir.multiply(speed * t)).add(0, 0.6 * t - 0.006 * t * t, 0);
             // 速いので細かく区切って壁を調べる
             Vec3d now = target.getPos();
             boolean blocked = false;
@@ -469,7 +457,7 @@ public final class Skills {
                 if (!blocked) {
                     for (LivingEntity e : enemies(p, step.add(0, 1, 0), 2)) {
                         if (done.add(e)) {
-                            hit(p, e, 14);
+                            hit(p, e, big ? 14 : 8);
                             smash(from, e, 3.0, 0.9);
                         }
                     }
@@ -480,11 +468,19 @@ public final class Skills {
                 push(target, Vec3d.ZERO);
                 target.fallDistance = 0;
                 Show.flyingStar(w, next.add(0, 1, 0));
-                if (age < 26) return true;
+                if (t <= ticks) return true;
             }
             Vec3d end = target.getPos().add(0, 1, 0);
             target.fallDistance = 0;
-            hit(p, target, 30);
+            hit(p, target, damage);
+            if (!big) {
+                for (LivingEntity e : enemies(p, end, 3.5)) {
+                    if (e != target) {
+                        hit(p, e, 10);
+                        smash(end, e, 2.2, 0.9);
+                    }
+                }
+            }
             Show.starBurst(w, end);
             Fx.sound(p, "entity.firework_rocket.twinkle_far", 2f, 1.2f);
             Fx.sound(p, "block.amethyst_block.chime", 2f, 1.6f);
