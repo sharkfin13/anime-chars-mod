@@ -90,6 +90,8 @@ public final class Skills {
 
     static void hit(ServerPlayerEntity p, LivingEntity e, float damage) {
         e.timeUntilRegen = 0;
+        Chara c = HireChars.charaOf(p);
+        if (c != null) Show.impact(p.getServerWorld(), c.ordinal(), e.getPos().add(0, e.getHeight() * 0.6, 0));
         e.damage(p.getServerWorld().getDamageSources().playerAttack(p), damage);
     }
 

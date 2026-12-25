@@ -20,6 +20,9 @@ public final class Particles {
     public static final SimpleParticleType GLOW = make();
     public static final SimpleParticleType SPARK = make();
     public static final SimpleParticleType AURA = make();
+    public static final SimpleParticleType RING = make();
+    public static final SimpleParticleType SLASH = make();
+    public static final SimpleParticleType IMPACT = make();
 
     private static SimpleParticleType make() {
         return FabricParticleTypes.simple(true);
@@ -38,6 +41,9 @@ public final class Particles {
         add("glow", GLOW);
         add("spark", SPARK);
         add("aura", AURA);
+        add("ring", RING);
+        add("slash", SLASH);
+        add("impact", IMPACT);
     }
 
     private static void add(String name, SimpleParticleType type) {
