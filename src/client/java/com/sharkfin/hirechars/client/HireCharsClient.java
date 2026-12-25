@@ -71,7 +71,7 @@ public class HireCharsClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.Anim.ID, (a, context) -> {
             Poses.play(a.entity(), a.pose());
-            if (context.player() != null && a.entity() == context.player().getId()) ScreenFx.play(a.pose());
+            if (a.pose() < 20 && context.player() != null && a.entity() == context.player().getId()) ScreenFx.play(a.pose());
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.Cutin.ID, (c, context) -> {
             cutinChara = c.chara();
@@ -80,10 +80,10 @@ public class HireCharsClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             chara = -1;
             cutinChara = -1;
-            Poses.clear();
             ScreenFx.clear();
             CommandInput.clear();
         });
+        Poses.register();
         HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
     }
 

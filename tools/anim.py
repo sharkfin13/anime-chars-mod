@@ -1,0 +1,205 @@
+"""能力ごとの動き (PlayerAnimator 用)。ここから Anims.java とプレビュー用データを作る。
+ra/la=腕(pitch,yaw,roll 度) re/le=ひじの曲げ rl/ll=脚 rk/lk=ひざの曲げ
+t=胴(pitch,yaw,roll) tb=上半身の前かがみ h=頭(pitch,yaw) y=体の高さ(ブロック) sp=体の回転(度)
+番号 = キャラ×4+スキル。20以降は はいせのコンボ技"""
+import json, math, os
+
+def K(tick, ease='io', /, **p):
+    return (tick, ease, p)
+
+M = {}
+# ── 茶椅子: 大きく、しなやかに ──
+M[0] = [K(0),
+    K(3,'out', ra=(-95,75,40), re=20, la=(20,0,-45), le=40, t=(0,55,0), tb=8, rl=(15,0,8), ll=(-25,0,-8), lk=30, y=-.1),
+    K(6,'out', ra=(-100,-75,10), re=5, la=(30,0,-70), le=20, t=(0,-60,0), tb=15, rl=(-25,0,8), rk=25, ll=(20,0,-8), sp=-360),
+    K(10,'io', ra=(-150,-40,35), re=15, la=(10,0,-40), le=20, t=(0,-30,0), tb=-5, rl=(-10,0,8), ll=(10,0,-8), sp=-360)]
+M[1] = [K(0),
+    K(4,'back', ra=(-95,-35,0), re=75, la=(-95,35,0), le=75, tb=10, rl=(-15,0,6), rk=20, ll=(15,0,-6), lk=10),
+    K(10,'io', ra=(-140,30,15), re=15, la=(-55,-30,-15), le=15, t=(0,15,0), tb=-8, rl=(-10,0,10), ll=(10,0,-10)),
+    K(14,'io', ra=(-140,30,15), re=15, la=(-55,-30,-15), le=15, t=(0,15,0), tb=-8, rl=(-10,0,10), ll=(10,0,-10))]
+M[2] = [K(0),
+    K(3,'out', la=(-100,15,0), le=10, ra=(10,0,20), re=30, t=(0,35,0), h=(0,-20)),
+    K(6,'back', la=(-60,45,0), le=120, ra=(10,0,25), re=30, t=(0,-20,0), y=-.05),
+    K(9,'in', la=(-50,40,0), le=120, ra=(-185,0,25), re=60, t=(0,35,0), tb=-20, rl=(15,0,0), ll=(-20,0,0), y=.15),
+    K(11,'out', la=(20,0,-30), le=50, ra=(-70,-20,0), re=0, t=(0,-40,0), tb=40, rl=(-45,0,0), rk=45, ll=(35,0,0), lk=20, y=-.15),
+    K(16,'io', la=(20,0,-30), le=50, ra=(-70,-20,0), re=0, t=(0,-40,0), tb=35, rl=(-45,0,0), rk=45, ll=(35,0,0), lk=20, y=-.15)]
+spin = []
+for i in range(7):
+    a = i * 60
+    spin.append(K(2+i*3,'lin', ra=(-70+35*math.sin(math.radians(a)), -20+25*math.cos(math.radians(a)), 0), re=45, la=(-20,0,-20), le=60, tb=15, rl=(-20,0,8), rk=25, ll=(15,0,-8), lk=20, y=-.12))
+M[3] = [K(0)] + spin + [
+    K(23,'in', ra=(20,0,30), re=90, la=(20,0,-30), le=90, tb=45, rl=(-60,0,10), rk=90, ll=(-60,0,-10), lk=90, y=-.45),
+    K(27,'back', ra=(-175,0,35), re=0, la=(-175,0,-35), le=0, tb=-25, h=(-30,0), rl=(-10,0,12), rk=30, ll=(25,0,-12), lk=60, y=.6, sp=360),
+    K(36,'io', ra=(-170,0,40), re=10, la=(-170,0,-40), le=10, tb=-15, h=(-25,0), rl=(0,0,12), ll=(0,0,-12), sp=360)]
+# ── ハム: 重く、力強く ──
+M[4] = [K(0),
+    K(3,'out', ra=(40,0,30), re=80, la=(-60,30,0), le=100, t=(0,35,0), tb=35, rl=(-45,0,6), rk=65, ll=(30,0,-6), lk=30, y=-.3),
+    K(6,'lin', ra=(-30,-35,0), re=120, la=(50,0,-25), le=50, t=(0,-45,0), tb=45, rl=(-65,0,0), rk=40, ll=(55,0,0), lk=70, y=-.2),
+    K(9,'lin', ra=(-30,-35,0), re=120, la=(50,0,-25), le=50, t=(0,-45,0), tb=45, rl=(55,0,0), rk=70, ll=(-65,0,0), lk=40, y=-.2),
+    K(12,'out', ra=(-30,-35,0), re=120, la=(50,0,-25), le=50, t=(0,-50,0), tb=50, rl=(-65,0,0), rk=40, ll=(55,0,0), lk=70, y=-.2),
+    K(15,'back', ra=(-100,-20,20), re=20, la=(30,0,-40), le=40, t=(0,-20,0), tb=-10, rl=(-25,0,6), rk=20, ll=(20,0,-6))]
+guard = dict(ra=(-165,-30,0), re=105, la=(-165,30,0), le=105, h=(30,0), rl=(-55,0,18), rk=80, ll=(-55,0,-18), lk=80, y=-.45)
+M[5] = [K(0), K(2,'out', ra=(-180,0,10), re=10, la=(-180,0,-10), le=10, tb=-10, y=.1),
+    K(5,'back', tb=30, **guard), K(14,'io', tb=34, **guard), K(24,'io', tb=30, **guard)]
+ears = dict(ra=(-105,-40,35), re=135, la=(-105,40,-35), le=135, rl=(0,0,10), ll=(0,0,-10))
+M[6] = [K(0)] + [K(3+i*4,'io', h=(8,45 if i%2 else -45), t=(0,-18 if i%2 else 18,0), tb=12, **ears) for i in range(6)] + [
+    K(28,'back', h=(-12,55), t=(0,30,0), tb=-12, **ears)]
+M[7] = [K(0),
+    K(5,'io', ra=(10,0,25), re=110, la=(10,0,-25), le=110, tb=45, h=(30,0), rl=(-55,0,18), rk=85, ll=(-55,0,-18), lk=85, y=-.5),
+    K(11,'in', ra=(30,0,35), re=130, la=(30,0,-35), le=130, tb=50, h=(35,0), rl=(-60,0,20), rk=95, ll=(-60,0,-20), lk=95, y=-.55),
+    K(14,'back', ra=(10,0,115), re=40, la=(10,0,-115), le=40, tb=-35, h=(-45,0), rl=(-10,0,28), rk=15, ll=(-10,0,-28), lk=15, y=.15),
+    K(19,'io', ra=(5,0,125), re=50, la=(5,0,-125), le=50, tb=-30, h=(-40,8), rl=(-10,0,28), ll=(-10,0,-28)),
+    K(24,'io', ra=(5,0,115), re=30, la=(5,0,-115), le=30, tb=-33, h=(-45,-8), rl=(-10,0,28), ll=(-10,0,-28)),
+    K(34,'io', ra=(5,0,120), re=40, la=(5,0,-120), le=40, tb=-28, h=(-38,0), rl=(-10,0,25), ll=(-10,0,-25))]
+# ── ハイメ: コミカルで大げさ ──
+M[8] = [K(0),
+    K(4,'out', ra=(-200,20,20), re=90, la=(-90,-10,0), le=10, t=(0,45,0), tb=-20, rl=(20,0,0), rk=20, ll=(-55,0,0), lk=50),
+    K(7,'exp', ra=(-55,-45,0), re=0, la=(30,0,-40), le=50, t=(0,-50,0), tb=45, rl=(40,0,0), rk=60, ll=(-35,0,0), lk=30, y=-.15),
+    K(12,'io', ra=(20,-30,0), re=20, la=(30,0,-40), le=50, t=(0,-40,0), tb=35, rl=(30,0,0), rk=40, ll=(-30,0,0), lk=25, y=-.1)]
+M[9] = [K(0),
+    K(3,'out', ra=(45,0,20), re=50, la=(45,0,-20), le=50, tb=35, rl=(-65,0,8), rk=100, ll=(-65,0,-8), lk=100, y=-.55),
+    K(5,'exp', ra=(-185,0,8), re=0, la=(20,0,-35), le=20, tb=-12, h=(-25,0), rl=(5,0,3), ll=(20,0,-3), lk=30, y=.3),
+    K(11,'io', ra=(-180,0,12), re=10, la=(0,0,-60), le=40, tb=8, rl=(-70,0,10), rk=110, ll=(-20,0,-10), lk=50, sp=360),
+    K(18,'io', ra=(-150,0,35), re=20, la=(-20,0,-90), le=20, rl=(-20,0,12), rk=30, ll=(-5,0,-12), lk=20, sp=360)]
+tinker = []
+for i in range(5):
+    a, b = (-85,-55) if i%2 else (-55,-85)
+    tinker.append(K(2+i*2,'lin', ra=(a,-25,0), re=60, la=(b,25,0), le=60, tb=30, h=(30,8 if i%2 else -8), rl=(-50,0,12), rk=80, ll=(-50,0,-12), lk=80, y=-.4))
+M[10] = [K(0)] + tinker + [K(13,'back', ra=(-180,0,15), re=5, la=(10,0,-45), le=100, tb=-15, h=(-20,0), rl=(-5,0,14), ll=(5,0,-14), y=.1),
+    K(22,'io', ra=(-175,0,18), re=10, la=(10,0,-45), le=100, tb=-10, h=(-18,0), rl=(-5,0,14), ll=(5,0,-14))]
+flail = []
+for i in range(8):
+    o = i % 2
+    flail.append(K(16+i*3,'io', ra=(-170 if o else -40, 0, 50 if o else 20), re=20 if o else 90, la=(-40 if o else -170, 0, -20 if o else -50), le=90 if o else 20,
+        tb=-15 if o else 15, t=(0,30 if o else -30,0), h=(-20,35 if o else -35), rl=(-70 if o else 25,0,12), rk=80 if o else 20, ll=(25 if o else -70,0,-12), lk=20 if o else 80, y=.2 if o else 0))
+M[11] = [K(0),
+    K(4,'out', ra=(-180,0,10), re=20, la=(-60,25,0), le=80, h=(25,0)),
+    K(7,'in', ra=(-60,-30,0), re=20, la=(-60,25,0), le=80, tb=35, h=(35,0), y=-.15),
+    K(12,'io', ra=(-60,-30,0), re=20, la=(-90,30,0), le=120, tb=20, h=(0,-40))] + flail + [
+    K(46,'back', ra=(-150,0,95), re=20, la=(-150,0,-95), le=20, tb=-35, h=(-30,0), rl=(-75,0,25), rk=40, ll=(-75,0,-25), lk=40, y=.5, sp=720),
+    K(52,'io', ra=(10,0,80), re=10, la=(10,0,-80), le=10, tb=-20, rl=(-60,0,22), rk=80, ll=(-60,0,-22), lk=80, y=-.4, sp=720)]
+# ── ギン: 低く、速く、静かに ──
+M[12] = [K(0),
+    K(2,'out', ra=(60,0,25), re=10, la=(-55,45,0), le=110, tb=45, t=(0,30,0), h=(-30,0), rl=(-80,0,6), rk=110, ll=(55,0,-6), lk=40, y=-.6),
+    K(7,'exp', ra=(65,0,30), re=10, la=(-55,45,0), le=110, tb=50, t=(0,35,0), h=(-30,0), rl=(-80,0,6), rk=110, ll=(60,0,-6), lk=40, y=-.6),
+    K(11,'out', ra=(-110,-60,30), re=0, la=(40,0,-35), le=30, tb=20, t=(0,-55,0), rl=(-45,0,8), rk=55, ll=(35,0,-8), lk=25, y=-.25)]
+seal = dict(rl=(-12,0,12), rk=20, ll=(-12,0,-12), lk=20, h=(12,0), y=-.1)
+M[13] = [K(0),
+    K(3,'back', ra=(-80,-40,0), re=100, la=(-95,40,0), le=95, **seal),
+    K(6,'out', ra=(-105,-45,0), re=110, la=(-70,35,0), le=80, **seal),
+    K(9,'out', ra=(-70,-30,0), re=75, la=(-105,45,0), le=110, **seal),
+    K(13,'back', ra=(-95,-42,0), re=115, la=(-95,42,0), le=115, tb=10, **seal),
+    K(18,'io', ra=(15,0,75), re=10, la=(15,0,-75), le=10, tb=-10, rl=(-8,0,16), ll=(-8,0,-16))]
+reach = dict(la=(-45,45,0), le=95, rl=(-35,0,8), rk=40, ll=(25,0,-8), lk=15)
+M[14] = [K(0),
+    K(4,'back', ra=(-92,-5,0), re=0, t=(0,-30,0), tb=5, h=(0,0), y=-.12, **reach),
+    K(9,'io', ra=(-98,-2,6), re=12, t=(0,-33,3), tb=18, h=(14,0), y=-.18, **reach),
+    K(14,'io', ra=(-88,-8,-6), re=0, t=(0,-28,-3), tb=2, h=(-5,0), y=-.12, **reach),
+    K(22,'io', ra=(-92,-5,0), re=0, t=(0,-30,0), tb=8, h=(0,0), y=-.12, **reach)]
+slash = []
+for i in range(12):
+    o = i % 2
+    slash.append(K(3+i*3,'exp', ra=(-150,-55,10) if o else (-20,55,35), re=10 if o else 40, la=(-20,-55,-35) if o else (-150,55,-10), le=40 if o else 10,
+        t=(0,-45 if o else 45,0), tb=30 if o else 12, rl=(-55 if o else 30,0,8), rk=60 if o else 25, ll=(30 if o else -55,0,-8), lk=25 if o else 60, y=-.3, sp=(i//4)*360))
+M[15] = [K(0)] + slash + [
+    K(40,'out', ra=(-60,70,20), re=110, la=(-60,-70,-20), le=110, tb=40, rl=(-55,0,14), rk=80, ll=(-55,0,-14), lk=80, y=-.5, sp=1080),
+    K(43,'back', ra=(20,0,95), re=0, la=(20,0,-95), le=0, tb=-15, h=(-12,0), rl=(-20,0,20), rk=20, ll=(-20,0,-20), lk=20, sp=1080),
+    K(48,'io', ra=(20,0,90), re=0, la=(20,0,-90), le=0, tb=-12, h=(-10,0), rl=(-15,0,18), ll=(-15,0,-18), sp=1080)]
+# ── はいせ: 格ゲーのようにメリハリ ──
+stance = dict(ra=(-45,-20,15), re=115, la=(-65,30,-10), le=100, rl=(-30,0,10), rk=40, ll=(25,0,-10), lk=30, y=-.18)
+M[16] = [K(0), K(3,'back', t=(0,35,0), tb=15, **stance), K(8,'io', t=(0,30,0), tb=18, **stance), K(12,'io', t=(0,35,0), tb=15, **stance)]
+M[17] = [K(0),
+    K(3,'exp', ra=(-90,0,10), re=0, la=(-15,0,-55), le=60, tb=-10, h=(0,30)),
+    K(6,'exp', ra=(-175,0,15), re=60, la=(-90,0,-90), le=0, t=(0,35,0), h=(-20,-30), rl=(-50,0,0), rk=80),
+    K(10,'exp', ra=(-30,0,120), re=0, la=(-150,0,-25), le=110, t=(0,-40,0), tb=30, h=(30,40), ll=(-60,0,0), lk=90, y=-.25),
+    K(15,'lin', ra=(-120,30,0), re=120, la=(20,0,-100), le=40, tb=-30, h=(-30,-35), rl=(30,0,20), y=.1),
+    K(19,'exp', ra=(-60,0,60), re=20, la=(-60,0,-60), le=130, t=(0,20,15), tb=15, h=(10,20)),
+    K(24,'io', ra=(-20,0,20), re=40, la=(-20,0,-20), le=40, tb=10)]
+M[18] = [K(0)] + [K(2+i*2,'lin', ra=((-80 if i%2 else -65),-18,0), re=70, la=((-65 if i%2 else -80),18,0), le=70, tb=20, h=(22,0), rl=(-10,0,8), ll=(10,0,-8)) for i in range(5)] + [
+    K(13,'back', ra=(-92,-8,0), re=0, la=(15,0,-35), le=100, t=(0,-30,0), tb=-5, h=(-5,0), rl=(-25,0,10), rk=20, ll=(20,0,-10)),
+    K(22,'io', ra=(-95,-8,0), re=0, la=(15,0,-35), le=100, t=(0,-30,0), tb=-5, h=(-5,0), rl=(-25,0,10), rk=20, ll=(20,0,-10))]
+read = dict(la=(-70,30,0), le=80, h=(35,5), rl=(-8,0,6), ll=(8,0,-6))
+M[19] = [K(0),
+    K(5,'io', ra=(-70,-30,0), re=80, tb=12, **read), K(9,'out', ra=(-95,-45,0), re=40, tb=12, **read),
+    K(13,'io', ra=(-70,10,0), re=80, tb=12, **read), K(20,'in', ra=(-70,-40,0), re=90, tb=15, **read),
+    K(26,'back', ra=(-95,-10,0), re=0, la=(15,0,-35), le=110, t=(0,-35,0), tb=-8, h=(-5,0), rl=(-30,0,12), rk=30, ll=(25,0,-12), y=-.1),
+    K(56,'io', ra=(-92,-10,0), re=0, la=(15,0,-35), le=110, t=(0,-33,0), tb=-5, h=(0,0), rl=(-30,0,12), rk=30, ll=(25,0,-12), y=-.1),
+    K(62,'in', ra=(30,0,25), re=100, la=(-30,20,0), le=100, t=(0,30,0), tb=35, h=(20,0), rl=(-55,0,14), rk=85, ll=(-35,0,-14), lk=70, y=-.45),
+    K(68,'back', ra=(-180,0,6), re=0, la=(25,0,-30), le=70, t=(0,-20,0), tb=-18, h=(-30,0), rl=(-10,0,14), ll=(15,0,-14), y=.25),
+    K(84,'io', ra=(-177,0,8), re=5, la=(25,0,-30), le=70, t=(0,-18,0), tb=-12, h=(-25,0), rl=(-10,0,14), ll=(15,0,-14))]
+# 打ち上げ(アッパー)
+M[20] = [K(0),
+    K(2,'out', ra=(35,0,20), re=110, la=(-70,30,0), le=110, t=(0,45,0), tb=35, rl=(-55,0,10), rk=85, ll=(-20,0,-10), lk=60, y=-.5),
+    K(5,'exp', ra=(-175,-10,0), re=30, la=(30,0,-30), le=100, t=(0,-35,0), tb=-22, h=(-30,0), rl=(5,0,5), ll=(-60,0,-5), lk=90, y=.55, sp=-360),
+    K(11,'io', ra=(-170,-5,5), re=20, la=(30,0,-30), le=90, t=(0,-25,0), tb=-12, h=(-20,0), ll=(-30,0,-5), lk=50, y=.1, sp=-360)]
+# 火の弾(両手で撃ち出す)
+M[21] = [K(0),
+    K(3,'out', ra=(10,30,10), re=85, la=(-35,65,0), le=75, t=(0,55,0), tb=20, rl=(25,0,10), rk=35, ll=(-35,0,-10), lk=45, y=-.3),
+    K(5,'exp', ra=(-88,-18,0), re=0, la=(-88,18,0), le=0, t=(0,0,0), tb=22, rl=(35,0,10), rk=15, ll=(-45,0,-10), lk=55, y=-.25),
+    K(10,'io', ra=(-105,-18,0), re=25, la=(-105,18,0), le=25, tb=-10, rl=(35,0,10), rk=15, ll=(-35,0,-10), lk=40, y=-.2)]
+# 突進(肘から踏み込む)
+M[22] = [K(0),
+    K(2,'out', ra=(20,0,15), re=130, la=(-80,20,0), le=30, t=(0,30,0), tb=30, rl=(-20,0,6), rk=60, ll=(30,0,-6), lk=60, y=-.3),
+    K(4,'exp', ra=(-85,-40,0), re=140, la=(65,0,-20), le=10, t=(0,-55,0), tb=42, h=(-20,0), rl=(-75,0,4), rk=70, ll=(65,0,-4), lk=20, y=-.35),
+    K(10,'io', ra=(-85,-40,0), re=140, la=(65,0,-20), le=10, t=(0,-55,0), tb=38, h=(-20,0), rl=(-75,0,4), rk=70, ll=(65,0,-4), lk=20, y=-.35)]
+# コンボ必殺(跳んで地面を叩く)
+M[23] = [K(0),
+    K(3,'out', ra=(20,0,30), re=90, la=(20,0,-30), le=90, tb=40, rl=(-55,0,8), rk=90, ll=(-55,0,-8), lk=90, y=-.5),
+    K(8,'io', ra=(-195,0,-8), re=45, la=(-195,0,8), le=45, tb=-35, h=(-25,0), rl=(15,0,6), rk=80, ll=(-20,0,-6), lk=60, y=.9, sp=360),
+    K(11,'exp', ra=(-35,-12,0), re=10, la=(-35,12,0), le=10, tb=60, h=(10,0), rl=(-75,0,14), rk=100, ll=(10,0,-14), lk=105, y=-.6, sp=360),
+    K(20,'io', ra=(-35,-12,0), re=10, la=(-35,12,0), le=10, tb=55, h=(-15,0), rl=(-75,0,14), rk=100, ll=(10,0,-14), lk=105, y=-.6, sp=360),
+    K(24,'io', ra=(10,0,40), re=30, la=(10,0,-40), le=30, tb=5, y=0, sp=360)]
+
+EASE = {'io':'INOUTSINE','out':'OUTCUBIC','in':'INCUBIC','back':'OUTBACK','exp':'OUTEXPO','lin':'LINEAR'}
+ARMS = {'ra':'rightArm','la':'leftArm','rl':'rightLeg','ll':'leftLeg'}
+BEND = {'ra':('re',-1), 'la':('le',-1), 'rl':('rk',1), 'll':('lk',1)}
+
+def channels(frames):
+    """部位の値を [tick, ease, 値(ラジアン)] の列にする"""
+    used = set().union(*[f[2].keys() for f in frames])
+    ch = {}
+    def put(name, t, e, v): ch.setdefault(name, []).append([t, e, round(v, 4)])
+    for t, e, p in frames:
+        for s, part in ARMS.items():
+            r = p.get(s, (0,0,0))
+            for axis, v in zip(('pitch','yaw','roll'), r): put(part+'.'+axis, t, e, math.radians(v))
+            key, sign = BEND[s]
+            put(part+'.bend', t, e, sign*math.radians(p.get(key, 0)))
+        for axis, v in zip(('pitch','yaw','roll'), p.get('t', (0,0,0))): put('torso.'+axis, t, e, math.radians(v))
+        put('torso.bend', t, e, math.radians(p.get('tb', 0)))
+        if 'h' in used:
+            h = p.get('h', (0,0)); put('head.pitch', t, e, math.radians(h[0])); put('head.yaw', t, e, math.radians(h[1]))
+        if 'y' in used: put('body.y', t, e, p.get('y', 0))
+        if 'sp' in used: put('body.yaw', t, e, math.radians(p.get('sp', 0)))
+    return ch
+
+ALL = [(M[i][-1][0], channels(M[i])) for i in range(24)]
+
+def java():
+    out = ['package com.sharkfin.hirechars.client;', '',
+           'import dev.kosmx.playerAnim.core.data.AnimationFormat;',
+           'import dev.kosmx.playerAnim.core.data.KeyframeAnimation;',
+           'import dev.kosmx.playerAnim.core.util.Ease;', '',
+           '/** tools/anim.py から作成。直接は編集しない */', 'final class Anims {',
+           '    static KeyframeAnimation build(int id) {',
+           '        KeyframeAnimation.AnimationBuilder b = new KeyframeAnimation.AnimationBuilder(AnimationFormat.JSON_EMOTECRAFT);',
+           '        switch (id) {']
+    out += ['            case %d -> a%d(b);' % (i, i) for i in range(24)]
+    out += ['            default -> {', '                return null;', '            }', '        }', '        return b.build();', '    }']
+    for i, (end, ch) in enumerate(ALL):
+        out += ['', '    private static void a%d(KeyframeAnimation.AnimationBuilder b) {' % i,
+                '        b.endTick = %d;' % end, '        b.stopTick = %d;' % (end + 4)]
+        for name, keys in ch.items():
+            out += ['        k(b.%s, "%s");' % (name, ' '.join('%d,%s,%g' % (t, e, v) for t, e, v in keys))]
+        out += ['    }']
+    out += ['', '    private static void k(KeyframeAnimation.StateCollection.State state, String keys) {',
+            '        for (String key : keys.split(" ")) {', '            String[] v = key.split(",");',
+            '            state.addKeyFrame(Integer.parseInt(v[0]), Float.parseFloat(v[2]), ease(v[1]));', '        }', '    }', '',
+            '    private static Ease ease(String name) {', '        return switch (name) {']
+    out += ['            case "%s" -> Ease.%s;' % kv for kv in EASE.items()]
+    out += ['            default -> Ease.LINEAR;', '        };', '    }', '}', '']
+    return '\n'.join(out)
+
+if __name__ == '__main__':
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    open(root + '/src/client/java/com/sharkfin/hirechars/client/Anims.java', 'w').write(java())
