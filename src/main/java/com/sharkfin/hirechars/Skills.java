@@ -184,12 +184,27 @@ public final class Skills {
 
     // ───────── ハム(段ボールの力持ち) ─────────
 
+    /** ハムが赤オーラ全開になっている使用者と、終わる時刻 */
+    private static final Map<UUID, Long> RAGE = new HashMap<>();
+
+    /** オーラ全開の間だけ true。死んだり牛乳を飲んだりして力の効果が消えたら終わり */
+    static boolean raging(ServerPlayerEntity p) {
+        Long end = RAGE.get(p.getUuid());
+        long now = p.getServerWorld().getTime();
+        return end != null && now < end && end - now <= 300 && p.hasStatusEffect(StatusEffects.STRENGTH);
+    }
+
     private static boolean ham(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
         switch (slot) {
             case 0 -> {
                 Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
                 Set<LivingEntity> done = new HashSet<>();
+                // オーラ全開中は、遠くまで炎をまいて飛び、最後に爆発する
+                boolean rage = raging(p);
+                double speed = rage ? 2.0 : 1.6;
+                int land = rage ? 16 : 13;
+                float power = rage ? 18 : 12;
                 BlockState ground = w.getBlockState(p.getBlockPos().down());
                 if (!ground.isAir()) {
                     Fx.spawn(w, new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), p.getPos().add(0, 0.1, 0), 60, 0.7, 0.2);
@@ -204,13 +219,17 @@ public final class Skills {
                         push(p, new Vec3d(0, -0.1, 0));
                         return true;
                     }
-                    if (age < 13) {
-                        push(p, new Vec3d(dir.x * 1.6, age == 3 ? 0.3 : 0.02, dir.z * 1.6));
+                    if (age < land) {
+                        push(p, new Vec3d(dir.x * speed, age == 3 ? 0.3 : 0.02, dir.z * speed));
+                        if (rage) {
+                            Fx.spawn(w, ParticleTypes.FLAME, p.getPos().add(0, 0.6, 0), 14, 0.5, 0.04);
+                            if (age % 3 == 0) Show.rageStep(w, p.getPos());
+                        }
                         Fx.spawn(w, ParticleTypes.CLOUD, p.getPos().add(0, 0.8, 0), 4, 0.25, 0.02);
                         Fx.burst(w, p.getPos().add(0, 1, 0), 0xFF3020, 10, 0.4);
-                        for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), 2)) {
+                        for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), rage ? 3 : 2)) {
                             if (done.add(e)) {
-                                hit(p, e, 12);
+                                hit(p, e, power);
                                 knock(p.getPos(), e, 1.6, 0.7);
                                 Fx.sound(p, "entity.player.attack.knockback", 1f, 0.7f);
                             }
@@ -223,9 +242,13 @@ public final class Skills {
                     Show.punch(w, fist);
                     for (LivingEntity e : enemies(p, fist, 2.5)) {
                         if (done.add(e)) {
-                            hit(p, e, 12);
+                            hit(p, e, power);
                             knock(p.getPos(), e, 1.6, 0.7);
                         }
+                    }
+                    if (rage) {
+                        Show.rageBurst(w, fist);
+                        blast(p, fist, 5, 10);
                     }
                     Fx.sound(p, "entity.generic.explode", 0.8f, 1.2f);
                     return false;
@@ -241,6 +264,7 @@ public final class Skills {
             }
             case 2 -> rush(p);
             default -> {
+                RAGE.put(p.getUuid(), w.getTime() + 300);
                 effect(p, StatusEffects.STRENGTH, 300, 2);
                 effect(p, StatusEffects.SPEED, 300, 1);
                 effect(p, StatusEffects.JUMP_BOOST, 300, 1);
@@ -272,8 +296,10 @@ public final class Skills {
     /** ぶん投げ: つかんで頭の上に持ち上げ、前へ投げ飛ばす */
     private static void throwEnemy(ServerPlayerEntity p, LivingEntity target) {
         ServerWorld w = p.getServerWorld();
+        // オーラ全開中は、大きい相手も持ち上げて、もっと遠くへ投げて爆発させる
+        boolean rage = raging(p);
         // 大きすぎる相手は持ち上がらないので、なぐる
-        if (target.getWidth() > 2) {
+        if (target.getWidth() > (rage ? 4 : 2)) {
             hit(p, target, 18);
             Show.punch(w, target.getBoundingBox().getCenter());
             return;
@@ -292,13 +318,15 @@ public final class Skills {
                 return true;
             }
             if (age == 13) {
-                push(target, new Vec3d(dir.x * 2.1, 0.35, dir.z * 2.1));
+                double speed = rage ? 2.8 : 2.1;
+                push(target, new Vec3d(dir.x * speed, rage ? 0.55 : 0.35, dir.z * speed));
                 Fx.sound(p, "entity.ravager.attack", 1.2f, 0.9f);
                 return true;
             }
             // 飛んでいく途中でぶつかった敵も巻きこむ
             Vec3d at = target.getBoundingBox().getCenter();
             Show.trail(w, at);
+            if (rage) Fx.spawn(w, ParticleTypes.FLAME, at, 10, 0.4, 0.04);
             for (LivingEntity e : enemies(p, at, 1.8)) {
                 if (done.add(e)) {
                     hit(p, e, 12);
@@ -309,10 +337,11 @@ public final class Skills {
             Show.throwLand(w, target.getPos());
             Fx.soundAt(w, target.getPos(), "entity.generic.explode", 1f, 0.8f);
             target.fallDistance = 0;
-            hit(p, target, 16);
-            for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), 3.5)) {
+            hit(p, target, rage ? 26 : 16);
+            if (rage) Show.rageBurst(w, target.getPos().add(0, 1, 0));
+            for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), rage ? 6 : 3.5)) {
                 if (e != target) {
-                    hit(p, e, 10);
+                    hit(p, e, rage ? 18 : 10);
                     knock(target.getPos(), e, 0.9, 0.6);
                 }
             }
@@ -323,6 +352,8 @@ public final class Skills {
     /** 問答無用ラッシュ: 何を言われても聞かずに、拳を打ちこみ続ける */
     private static void rush(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        // オーラ全開中は拳が速くなり、とどめで赤い衝撃波が前へ走る
+        boolean rage = raging(p);
         effect(p, StatusEffects.RESISTANCE, 40, 2);
         Fx.sound(p, "entity.villager.no", 1.2f, 0.9f);
         Tasks.run(age -> {
@@ -336,9 +367,9 @@ public final class Skills {
             p.extinguish();
             Vec3d look = Vec3d.fromPolar(0, p.getYaw());
             boolean last = age == 33;
-            if ((age >= 3 && age <= 27 && age % 3 == 0) || last) {
-                for (LivingEntity e : enemies(p, p.getPos().add(look.multiply(2)).add(0, 1, 0), 2.6)) {
-                    hit(p, e, last ? 12 : 3);
+            if ((age >= 3 && age <= 27 && age % (rage ? 2 : 3) == 0) || last) {
+                for (LivingEntity e : enemies(p, p.getPos().add(look.multiply(2)).add(0, 1, 0), rage ? 3.4 : 2.6)) {
+                    hit(p, e, last ? (rage ? 18 : 12) : (rage ? 4 : 3));
                     if (last) {
                         knock(p.getPos(), e, 2.0, 0.7);
                     } else {
@@ -347,7 +378,28 @@ public final class Skills {
                 }
                 if (!last) push(p, new Vec3d(look.x * 0.18, -0.08, look.z * 0.18));
             }
+            if (last && rage) redWave(p, p.getPos(), look);
             return !last;
+        });
+    }
+
+    /** 地面を走っていく赤い衝撃波 */
+    private static void redWave(ServerPlayerEntity p, Vec3d from, Vec3d look) {
+        ServerWorld w = p.getServerWorld();
+        Set<LivingEntity> done = new HashSet<>();
+        Tasks.run(age -> {
+            if (!online(p, w)) return false;
+            if (age % 2 == 0) {
+                Vec3d at = from.add(look.multiply(3 + age)).add(0, 0.8, 0);
+                Show.rageBurst(w, at);
+                for (LivingEntity e : enemies(p, at, 3)) {
+                    if (done.add(e)) {
+                        hit(p, e, 14);
+                        knock(from, e, 1.4, 0.8);
+                    }
+                }
+            }
+            return age < 10;
         });
     }
 
