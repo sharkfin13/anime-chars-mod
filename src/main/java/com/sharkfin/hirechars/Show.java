@@ -452,6 +452,30 @@ public final class Show {
         Fx.sprite(w, Particles.GLOW, at.add(0, 0.9, 0), 0xFF6010, 1.6, 0);
     }
 
+    /** 地面を蹴り割る */
+    static void leapKick(ServerWorld w, Vec3d at, boolean rage) {
+        Vec3d feet = at.add(0, 0.15, 0);
+        Fx.sprite(w, Particles.RING, feet, 0xFF3010, rage ? 6.0 : 3.8, 0);
+        Fx.sprite(w, Particles.RING, feet, 0xFFFFFF, 2.6, 0);
+        Fx.sprite(w, Particles.IMPACT, feet.add(0, 0.4, 0), 0xFFB060, rage ? 3.4 : 2.2, 0.3);
+        for (int i = 0; i < 8; i++) {
+            crack(w, feet, new Vec3d(Math.cos(i * 0.785), 0, Math.sin(i * 0.785)), Fx.dust(0x806040, 1.6f));
+        }
+        Fx.spawn(w, ParticleTypes.CLOUD, feet, 50, 0.8, 0.2);
+        Fx.spawn(w, ParticleTypes.EXPLOSION, feet, 3, 0.8, 0);
+        Fx.soundAt(w, at, "entity.generic.explode", 1f, 1.4f);
+        Fx.soundAt(w, at, "entity.ravager.step", 1.4f, 0.6f);
+    }
+
+    /** どすんと着地する */
+    static void leapLand(ServerWorld w, Vec3d at, boolean rage) {
+        Vec3d feet = at.add(0, 0.15, 0);
+        Fx.sprite(w, Particles.RING, feet, 0xFF8020, rage ? 7.0 : 3.4, 0);
+        Fx.sprite(w, Particles.RING, feet, 0xFFFFFF, 2.2, 0);
+        Fx.spawn(w, ParticleTypes.CLOUD, feet, 30, 0.7, 0.15);
+        Fx.soundAt(w, at, "entity.iron_golem.damage", 1.2f, 0.6f);
+    }
+
     /** ぶっ飛んでいく相手の跡 */
     static void blown(ServerWorld w, Vec3d at, int age) {
         Fx.sprite(w, Particles.GLOW, at, 0xFF5010, 0.9, 0);
@@ -485,30 +509,6 @@ public final class Show {
         for (int i = 0; i < 8; i++) Fx.far(w, Particles.SPARK, around(at, i * 0.785, 5.0, (i % 3) * 2.0 - 2.0), 0xFFE060, 2.4, 0);
     }
 
-    /** 問答無用ラッシュの拳の残像 */
-    private static void rushShow(ServerPlayerEntity p) {
-        ServerWorld w = p.getServerWorld();
-        Vec3d forward = Vec3d.fromPolar(0, p.getYaw());
-        Vec3d side = sideOf(p);
-        Tasks.run(age -> {
-            if (age >= 3 && age <= 27) {
-                int hand = age % 2 == 0 ? 1 : -1;
-                Vec3d fist = p.getPos().add(forward.multiply(1.7 + w.random.nextDouble() * 0.9))
-                        .add(side.multiply(hand * (0.2 + w.random.nextDouble() * 0.8))).add(0, 0.7 + w.random.nextDouble() * 1.1, 0);
-                Fx.sprite(w, Particles.IMPACT, fist, age % 3 == 0 ? 0xFFFFFF : 0xFF4018, 0.75, age * 1.3);
-                if (age % 2 == 0) Fx.sprite(w, Particles.SLASH, fist, 0xFF6020, 0.9, age * 2.1);
-                if (age % 3 == 0) Fx.soundAt(w, fist, "entity.player.attack.strong", 1f, 0.9f + age * 0.02f);
-            }
-            if (age < 33) return true;
-            Vec3d end = p.getPos().add(forward.multiply(2.4)).add(0, 1.1, 0);
-            punch(w, end);
-            Fx.sprite(w, Particles.IMPACT, end, 0xFFD060, 3.6, 0.2);
-            scraps(w, end);
-            Fx.soundAt(w, end, "entity.generic.explode", 1f, 1f);
-            return false;
-        });
-    }
-
     /** はじけた箱が小さくなって飛び散る */
     private static void scraps(ServerWorld w, Vec3d from) {
         Tasks.run(age -> {
@@ -529,7 +529,6 @@ public final class Show {
         if (rage) {
             aura(p, 36, 1.0, 3.0);
             rageBurst(w, p.getPos().add(0, 0.9, 0));
-            if (slot == 2) rushShow(p);
         }
         switch (slot) {
             case 0 -> {
@@ -557,11 +556,7 @@ public final class Show {
                 aura(p, 14, 0.9, 2.8);
                 Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.15, 0), 0xFF3010, 2.4, 0);
             }
-            case 2 -> {
-                aura(p, 34, 1.0, 2.8);
-                Fx.spawn(w, ParticleTypes.ANGRY_VILLAGER, p.getPos().add(0, 2.2, 0), 6, 0.4, 0);
-                rushShow(p);
-            }
+            case 2 -> aura(p, 24, 0.9, 2.4);
             default -> {
                 aura(p, 60, 1.6, 4.5);
                 aura(p, 60, 0.8, 3.0);
