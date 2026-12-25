@@ -79,7 +79,7 @@ final class ScreenFx {
         int cy = h / 2;
         float diagonal = (float) Math.hypot(w, h) / 2f;
         switch (current) {
-            // ── 茶椅子 ──
+            // ── チョコ ──
             case 0 -> { // 画面を横切る太い筆あと
                 int head = (int) (Math.min(1f, t * 2.2f) * w);
                 for (int x = 0; x < head; x += 4) {
@@ -151,7 +151,7 @@ final class ScreenFx {
                     box(ctx, x + 1, h - flame / 2, 4, flame / 2, argb(a * 0.5f, 0xFFB020));
                 }
             }
-            // ── ハイメ ──
+            // ── ヒレ ──
             case 8 -> { // 爆弾の照準
                 int r = (int) (30 - 16 * t);
                 for (int i = 0; i < 4; i++) ray(ctx, cx, cy, i * 90 + ms * 0.4f, r, r + 12, 3, argb(a, 0xFFA030));
@@ -184,38 +184,38 @@ final class ScreenFx {
                 for (int i = 0; i < 9; i++) {
                     int y = (i * 37 + 9) % h;
                     int x = (int) ((i % 2 == 0 ? t : 1 - t) * w) - w / 4;
-                    box(ctx, x, y, w / 4, 3 + i % 3 * 2, argb(a * 0.45f, 0x60D8FF));
+                    box(ctx, x, y, w / 4, 3 + i % 3 * 2, argb(a * 0.45f, 0xFFE070));
                 }
             }
             case 13 -> { // 画面の中に分身の枠が4つずれて現れる
                 int gap = (int) (8 + 40 * t);
                 for (int i = -2; i <= 2; i++) {
                     if (i == 0) continue;
-                    outline(ctx, cx + i * gap - w / 10, h / 6, w / 5, h * 2 / 3, 1, argb(a * (0.9f - Math.abs(i) * 0.25f), 0xA0E8FF));
+                    outline(ctx, cx + i * gap - w / 10, h / 6, w / 5, h * 2 / 3, 1, argb(a * (0.9f - Math.abs(i) * 0.25f), 0xFFF6C0));
                 }
             }
-            case 14 -> { // 左右のふちから氷のひびが伸びる
+            case 14 -> { // 左右のふちから光の筋が伸びる
                 for (int i = 0; i < 10; i++) {
                     float grow = Math.min(1f, t * 2.5f);
                     float px = i < 5 ? 0 : w;
                     float py = h * (i % 5) / 4f;
                     float angle = (i < 5 ? 0 : 180) + (i % 5 - 2) * 14;
                     int length = (int) ((w * 0.12f + i % 3 * 18) * grow);
-                    ray(ctx, px, py, angle, 0, length, 3, argb(a * 0.85f, 0xC0F4FF));
-                    ray(ctx, px, py, angle + 22, length / 3, length * 2 / 3 + 10, 2, argb(a * 0.7f, 0x60D8FF));
+                    ray(ctx, px, py, angle, 0, length, 3, argb(a * 0.85f, 0xFFFFFF));
+                    ray(ctx, px, py, angle + 22, length / 3, length * 2 / 3 + 10, 2, argb(a * 0.7f, 0xFFE070));
                 }
             }
-            case 15 -> { // 画面が黒と氷色に割れて、斬撃が次々に走る
+            case 15 -> { // 画面が黒と金色に割れて、斬撃が次々に走る
                 box(ctx, 0, 0, cx, h, argb(a * 0.22f, 0x000010));
-                box(ctx, cx, 0, w - cx, h, argb(a * 0.18f, 0x60D8FF));
+                box(ctx, cx, 0, w - cx, h, argb(a * 0.18f, 0xFFE070));
                 int count = (int) Math.min(14, ms / 160);
                 for (int i = 0; i <= count; i++) {
                     float fresh = Math.max(0.15f, 1f - (ms - i * 160) / 400f);
                     ray(ctx, cx + (i * 83 % 120) - 60, cy + (i * 47 % 80) - 40, i * 67 % 180, -(int) diagonal, (int) diagonal, 2,
-                            argb(a * fresh, 0xE8FBFF));
+                            argb(a * fresh, 0xFFFFF0));
                 }
             }
-            // ── はいせ ──
+            // ── ハイセ ──
             case 16 -> { // コマンド成立: 矢じるし型の光が横に走る
                 int x = (int) (t * w * 1.3f) - 40;
                 for (int i = 0; i < 4; i++) {
