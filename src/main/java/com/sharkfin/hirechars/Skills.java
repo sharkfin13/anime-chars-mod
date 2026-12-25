@@ -394,7 +394,6 @@ public final class Skills {
     private static void giantSwing(ServerPlayerEntity p, LivingEntity target) {
         ServerWorld w = p.getServerWorld();
         float yaw = p.getYaw();
-        Vec3d dir = Vec3d.fromPolar(0, yaw);
         Set<LivingEntity> done = new HashSet<>();
         done.add(target);
         boolean rage = raging(p);
@@ -420,8 +419,12 @@ public final class Skills {
                 }
                 return true;
             }
-            if (rage) fling(p, target, dir, 3.0, 26, 30, 0);
-            else fling(p, target, dir, 2.2, 18, 16, 0);
+            // 放す瞬間に向いている方向へ投げる (地面には向けない)
+            float aimYaw = p.getYaw();
+            Vec3d aim = Vec3d.fromPolar(Math.max(-60, Math.min(p.getPitch(), 0)), aimYaw);
+            carry(w, p, target, p.getPos().add(Vec3d.fromPolar(0, aimYaw).multiply(2.2)).add(0, 1.0, 0));
+            if (rage) fling(p, target, aim, 3.0, 26, 30, 0);
+            else fling(p, target, aim, 2.2, 18, 16, 0);
             return false;
         });
     }
@@ -446,7 +449,7 @@ public final class Skills {
                 return true;
             }
             int t = age - hold + 1;
-            Vec3d next = from.add(dir.multiply(speed * t)).add(0, 0.6 * t - 0.006 * t * t, 0);
+            Vec3d next = from.add(dir.multiply(speed * t)).add(0, 0.1 * t, 0);
             // 速いので細かく区切って壁を調べる
             Vec3d now = target.getPos();
             boolean blocked = false;
