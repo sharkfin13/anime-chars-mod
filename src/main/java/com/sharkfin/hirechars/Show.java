@@ -121,20 +121,17 @@ public final class Show {
 
     /** インクが飛び散った跡 */
     static void splat(ServerWorld w, Vec3d at, int color, double radius) {
-        for (int i = 0; i < 26; i++) {
-            double a = i * 2.4;
-            double r = radius * Math.sqrt(i / 26.0);
-            dot(w, Fx.dust(color, i < 9 ? 2.6f : 1.4f), around(at, a, r, (Math.random() - 0.5) * 0.15));
+        Fx.sprite(w, Particles.INK, at, color, radius * 0.9, radius * 5);
+        for (int i = 0; i < 5; i++) {
+            Vec3d side = around(at, i * 2.4, radius * (0.6 + i * 0.12), 0.2 + (i % 3) * 0.3);
+            Fx.sprite(w, Particles.INK, side, color, radius * 0.22, i);
         }
-        Fx.spawn(w, ParticleTypes.SQUID_INK, at, 8, radius * 0.4, 0.08);
+        Fx.spawn(w, ParticleTypes.SQUID_INK, at, 6, radius * 0.4, 0.08);
     }
 
     /** 垂れるインク */
     static void drip(ServerWorld w, Vec3d from, int color) {
-        Tasks.run(age -> {
-            dot(w, Fx.dust(color, 1.3f - age * 0.08f), from.add(0, -age * age * 0.02, 0));
-            return age < 9;
-        });
+        Fx.sprite(w, Particles.DROP, from, color, 0.13, 0);
     }
 
     /** 太い筆で一気に描く線。描いたあとからインクが垂れる */
@@ -146,14 +143,11 @@ public final class Show {
         Tasks.run(age -> {
             if (age < delay) return true;
             int t = age - delay;
-            for (int k = 0; k < 5; k++) {
-                double a = -1.4 + (t * 5 + k) * 0.1;
+            for (int k = 0; k < 3; k++) {
+                double a = -1.4 + (t * 3 + k) * 0.17;
                 Vec3d at = eye.add(look.multiply(Math.cos(a) * reach)).add(side.multiply(Math.sin(a) * reach)).add(0, a * tilt, 0);
-                float size = (float) (2.8 - Math.abs(a) * 1.2);
-                dot(w, Fx.dust(color, size), at);
-                dot(w, Fx.dust(color, size), at.add(0, 0.16, 0));
-                dot(w, Fx.dust(0x201828, 1.2f), at.add(0, -0.14, 0));
-                if (k == 2 && t % 2 == 0) drip(w, at.add(0, -0.2, 0), color);
+                Fx.sprite(w, Particles.DAB, at, color, 0.55 - Math.abs(a) * 0.2, -0.35);
+                if (k == 1 && t % 2 == 0) drip(w, at.add(0, -0.25, 0), color);
             }
             return t < 5;
         });
@@ -178,21 +172,12 @@ public final class Show {
 
     /** マウスの矢印カーソル (tip が先端) */
     static void cursor(ServerWorld w, Vec3d tip, Vec3d side) {
-        ParticleEffect white = Fx.dust(0xFFFFFF, 0.6f);
-        Vec3d[] c = {tip, tip.add(0, -0.7, 0), tip.add(side.multiply(0.17)).add(0, -0.53, 0), tip.add(side.multiply(0.3)).add(0, -0.82, 0),
-                tip.add(side.multiply(0.43)).add(0, -0.76, 0), tip.add(side.multiply(0.3)).add(0, -0.48, 0), tip.add(side.multiply(0.5)).add(0, -0.47, 0)};
-        for (int i = 0; i < 7; i++) holo(w, white, c[i], c[(i + 1) % 7]);
+        Fx.sprite(w, Particles.CURSOR, tip, 0xFFFFFF, 0.75, 0);
     }
 
-    /** パソコンのウィンドウ: 青いタイトルバーと赤い×ボタン */
+    /** パソコンのウィンドウ */
     static void pcWindow(ServerWorld w, Vec3d center, Vec3d side, double halfW, double halfH) {
-        Vec3d up = new Vec3d(0, halfH, 0);
-        Vec3d s = side.multiply(halfW);
-        ParticleEffect gray = Fx.dust(0xD8D8E0, 0.6f);
-        Vec3d[] c = {center.add(s).add(up), center.subtract(s).add(up), center.subtract(s).subtract(up), center.add(s).subtract(up)};
-        for (int i = 0; i < 4; i++) holo(w, gray, c[i], c[(i + 1) % 4]);
-        for (int k = 0; k < 2; k++) holo(w, Fx.dust(0x2868E8, 1.1f), c[0].add(0, -0.08 - k * 0.09, 0), c[1].add(0, -0.08 - k * 0.09, 0));
-        dot(w, Fx.dust(0xFF3030, 1.6f), c[1].add(side.multiply(0.14)).add(0, -0.12, 0));
+        Fx.sprite(w, Particles.WINDOW, center, 0xFFFFFF, halfW * 1.1, 0);
     }
 
     private static void chaisu(ServerPlayerEntity p, int slot) {
@@ -247,15 +232,12 @@ public final class Show {
     static void aura(ServerPlayerEntity p, int ticks, double radius, double height) {
         ServerWorld w = p.getServerWorld();
         Tasks.run(age -> {
-            for (int i = 0; i < 11; i++) {
-                double a = i * Math.PI * 2 / 11 + age * 0.35;
-                double phase = ((age * 2 + i * 5) % 12) / 12.0;
-                double r = radius * (1 - phase * 0.55);
-                Vec3d at = around(p.getPos(), a, r, phase * height);
-                dot(w, fade(0xFFD040, 0xFF2010, (float) (2.4 - phase * 1.4)), at);
-                dot(w, Fx.dust(0xFF2010, 1.2f), at.add(0, 0.3, 0));
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.PI / 2 + age * 0.55;
+                Vec3d at = around(p.getPos(), a, radius, 0.25 + ((age + i * 3) % 5) * height * 0.08);
+                Fx.sprite(w, Particles.AURA, at, i % 2 == 0 ? 0xFF2810 : 0xFF8020, 0.22 + height * 0.09, 0);
             }
-            if (age % 3 == 0) Fx.spawn(w, ParticleTypes.FLAME, p.getPos().add(0, 0.2, 0), 4, radius * 0.6, 0.03);
+            if (age % 4 == 0) Fx.sprite(w, Particles.GLOW, p.getPos().add(0, 1, 0), 0xFF3010, radius * 1.1, 0);
             return age < ticks && p.isAlive() && !p.isDisconnected();
         });
     }
@@ -295,20 +277,9 @@ public final class Show {
 
     // ───────── ヒレ: 歯車 ─────────
 
-    /** 歯とスポークのある歯車。side と up が作る面に描く */
+    /** 歯車を1枚出す。横向き(up が水平)なら床に寝かせる */
     static void gear(ServerWorld w, Vec3d center, Vec3d side, Vec3d up, double radius, double turn, int color) {
-        ParticleEffect metal = Fx.dust(color, 0.8f);
-        for (int i = 0; i < 48; i++) {
-            double a = turn + Math.PI * 2 * i / 48;
-            double r = radius * ((i / 3) % 2 == 0 ? 1.0 : 1.28);
-            dot(w, metal, center.add(side.multiply(Math.cos(a) * r)).add(up.multiply(Math.sin(a) * r)));
-            if (i % 4 == 0) dot(w, metal, center.add(side.multiply(Math.cos(a) * radius * 0.3)).add(up.multiply(Math.sin(a) * radius * 0.3)));
-        }
-        for (int i = 0; i < 4; i++) {
-            double a = turn + Math.PI / 2 * i;
-            Vec3d dir = side.multiply(Math.cos(a)).add(up.multiply(Math.sin(a)));
-            holo(w, metal, center.add(dir.multiply(radius * 0.3)), center.add(dir.multiply(radius)));
-        }
+        Fx.sprite(w, up.y > 0.5 ? Particles.GEAR : Particles.GEAR_FLAT, center, color, radius * 1.25, turn);
     }
 
     /** 小さな歯車がまわりに飛び散る */
@@ -394,14 +365,17 @@ public final class Show {
             double a = Math.PI * 2 * i / count;
             Vec3d dir = new Vec3d(Math.cos(a), ((i % 3) - 1) * 0.4, Math.sin(a));
             holo(w, fade(0xFFFFFF, 0xFFE070, 0.9f), center.add(dir.multiply(from)), center.add(dir.multiply(to)));
-            dot(w, ParticleTypes.END_ROD, center.add(dir.multiply(to)));
+            Fx.sprite(w, Particles.SPARK, center.add(dir.multiply(to)), 0xFFF4B0, 0.45, 0);
         }
+        Fx.sprite(w, Particles.GLOW, center, 0xFFF0A0, 0.9, 0);
     }
 
     /** 天から差す光の柱 */
     static void pillar(ServerWorld w, Vec3d base, double height) {
-        holo(w, fade(0xFFFFFF, 0xFFE890, 1.3f), base, base.add(0, height, 0));
-        holo(w, fade(0xFFF6C0, 0xFFD040, 0.7f), base.add(0.15, 0, 0), base.add(0.15, height * 0.7, 0));
+        for (double y = 0.2; y < height; y += 0.45) {
+            Fx.sprite(w, Particles.GLOW, base.add(0, y, 0), 0xFFF0A0, 0.42, 0);
+        }
+        Fx.sprite(w, Particles.SPARK, base.add(0, height, 0), 0xFFFFFF, 0.7, 0);
         Fx.ring(w, Fx.dust(0xFFF0A0, 0.8f), base.add(0, 0.1, 0), 0.5);
     }
 
@@ -412,6 +386,8 @@ public final class Show {
         Tasks.run(age -> {
             if (age % 3 == 0) {
                 ghost(w, p.getPos(), p.getYaw(), light);
+                Fx.sprite(w, Particles.GLOW, p.getPos().add(0, 1, 0), 0xFFF0A0, 0.8, 0);
+                Fx.sprite(w, Particles.SPARK, p.getPos().add((w.random.nextDouble() - 0.5) * 1.4, w.random.nextDouble() * 2, (w.random.nextDouble() - 0.5) * 1.4), 0xFFFFFF, 0.3, 0);
                 Fx.spawn(w, ParticleTypes.END_ROD, p.getPos().add(0, 1, 0), 2, 0.3, 0.02);
             }
             return age < (slot == 3 ? 48 : 15) && p.isAlive() && !p.isDisconnected();
@@ -528,6 +504,10 @@ public final class Show {
         if (slot == 1) Fx.chip(p, 18, 6, 13, 1, 8, 0);
         if (slot == 2) Fx.chip(p, 5, 9, 12, 17, 12, 17);
         if (slot == 3) Fx.chip(p, 6, 6, 6, 10, 13, 18);
+        // 8bit風のアイコン(剣・ハート・星・コイン)が飛び出す
+        for (int i = 0; i < 4; i++) {
+            Fx.sprite(w, Particles.BIT, around(p.getPos(), i * Math.PI / 2 + 0.6, 1.1, 1.3 + i * 0.15), i % 2 == 0 ? 0x30F0FF : 0xC890FF, 0.34, slot + i);
+        }
         switch (slot) {
             case 0 -> Tasks.run(age -> {
                 // 前に開く六角形のゲートが2枚、逆向きに回る
@@ -688,26 +668,13 @@ public final class Show {
     /** ハイセ: 頭上に光の文字で CLEAR */
     private static void clearFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        Vec3d side = sideOf(p);
-        Vec3d center = p.getPos().add(0, 3.0, 0);
+        Vec3d center = p.getPos().add(0, 3.2, 0);
         // クリアのファンファーレ
         Fx.chip(p, 6, 10, 13, 18, 13, 18, 22, 22);
+        Fx.sprite(w, Particles.CLEAR, center, 0xFFD030, 2.4, 0);
         Tasks.run(age -> {
-            if (age % 4 == 0) {
-                // 3×5のドット文字 C L E A R
-                int[] letters = new int[]{0b111100100100111, 0b100100100100111, 0b111100111100111, 0b111101111101101, 0b110101110101101};
-                for (int n = 0; n < 5; n++) {
-                    for (int r = 0; r < 5; r++) {
-                        for (int c = 0; c < 3; c++) {
-                            if (((letters[n] >> (14 - (r * 3 + c))) & 1) == 0) continue;
-                            // うしろ(自分の三人称視点)から読める向き
-                            Vec3d at = center.add(side.multiply(((n - 2) * 4 + c - 1) * 0.22)).add(0, (4 - r) * 0.24, 0);
-                            Fx.spawn(w, Fx.dust(0xFFD030, 1.6f), at, 3, 0.04, 0);
-                        }
-                    }
-                }
-            }
-            return age < 30;
+            if (age % 3 == 0) Fx.sprite(w, Particles.BIT, around(center, age * 0.9, 2.2, -0.6), 0xFFD030, 0.25, age / 3);
+            return age < 24;
         });
         for (int i = 0; i < 3; i++) wave(w, Fx.dust(i == 1 ? 0x30F0FF : 0xB060FF, 1.6f), p.getPos().add(0, 0.2, 0), 7, 10, i * 4);
     }

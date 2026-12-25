@@ -435,3 +435,9 @@ for name in ['chaisu', 'ham', 'haime', 'gin', 'haise']:
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cutin', f'cutin_{name}.png')
     if os.path.exists(path):
         Image.open(path).convert('RGBA').resize((512, 512), Image.LANCZOS).save(f'{root}/textures/gui/cutin_{name}.png')
+
+# 専用パーティクルの絵
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import particles
+particles.make(root)
