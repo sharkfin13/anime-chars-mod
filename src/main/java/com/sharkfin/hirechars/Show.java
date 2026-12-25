@@ -16,11 +16,7 @@ public final class Show {
     static void cast(ServerPlayerEntity p, Chara c, int slot) {
         ServerWorld w = p.getServerWorld();
         // モーションと画面の演出は スキルごとに別の番号 (キャラ×4 + スキル)
-        for (ServerPlayerEntity other : w.getPlayers()) {
-            if (other.squaredDistanceTo(p) < 64 * 64) {
-                ServerPlayNetworking.send(other, new Net.Anim(p.getId(), c.ordinal(), c.ordinal() * 4 + slot));
-            }
-        }
+        anim(p, c, c.ordinal() * 4 + slot);
         switch (c) {
             case CHAISU -> chaisu(p, slot);
             case HAM -> ham(p, slot);
@@ -327,6 +323,13 @@ public final class Show {
         holo(w, purple, target.add(side.multiply(-0.18)).add(0, 3.6, 0), target);
         holo(w, purple, target.add(side.multiply(0.6)).add(0, 3.6, 0), target.add(side.multiply(-0.6)).add(0, 3.6, 0));
         polygon(w, cyan, target, side, 0.8, 4, 0);
+    }
+
+    /** まわりの人に体の動きを送る */
+    static void anim(ServerPlayerEntity p, Chara c, int pose) {
+        for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {
+            if (other.squaredDistanceTo(p) < 64 * 64) ServerPlayNetworking.send(other, new Net.Anim(p.getId(), c.ordinal(), pose));
+        }
     }
 
     /** コンボ必殺の輪 */
