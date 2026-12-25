@@ -198,7 +198,7 @@ public final class Show {
             for (int k = 0; k < 3; k++) {
                 double a = -1.4 + (t * 3 + k) * 0.17;
                 Vec3d at = eye.add(look.multiply(Math.cos(a) * reach)).add(side.multiply(Math.sin(a) * reach)).add(0, a * tilt, 0);
-                Fx.sprite(w, Particles.DAB, at, color, 0.55 - Math.abs(a) * 0.2, -0.35);
+                Fx.sprite(w, Particles.DAB, at, color, (0.55 - Math.abs(a) * 0.2) * (reach >= 4 ? 1.45 : 1), -0.35);
                 if (k == 1 && t % 2 == 0) drip(w, at.add(0, -0.25, 0), color);
             }
             return t < 5;
@@ -238,8 +238,8 @@ public final class Show {
         switch (slot) {
             case 0 -> {
                 int color = Palette.of(p).color;
-                brush(p, color, 3.2, 0.45, 0);
-                Tasks.later(5, () -> splat(w, front(p, 3.4), color, 1.0));
+                brush(p, color, 4.0, 0.45, 0);
+                Tasks.later(5, () -> splat(w, front(p, 4.2), color, 1.0));
                 Fx.sound(p, "entity.slime.squish", 1f, 1.2f);
             }
             case 1 -> {
