@@ -434,6 +434,24 @@ public final class Show {
         scraps(w, ground.add(0, 0.6, 0));
     }
 
+    /** オーラ全開中の爆炎 */
+    static void rageBurst(ServerWorld w, Vec3d at) {
+        Fx.sprite(w, Particles.RING, at.add(0, -0.7, 0), 0xFF2010, 5.0, 0);
+        Fx.sprite(w, Particles.IMPACT, at, 0xFF2010, 3.2, 0.5);
+        Fx.sprite(w, Particles.IMPACT, at, 0xFFC040, 1.8, 0);
+        Fx.sprite(w, Particles.GLOW, at, 0xFF4010, 2.6, 0);
+        for (int i = 0; i < 8; i++) Fx.sprite(w, Particles.AURA, around(at, i * 0.785, 1.6, -0.3), i % 2 == 0 ? 0xFF2810 : 0xFF8020, 0.8, 0);
+        Fx.spawn(w, ParticleTypes.FLAME, at, 30, 0.6, 0.18);
+        Fx.soundAt(w, at, "entity.blaze.shoot", 1.2f, 0.7f);
+    }
+
+    /** オーラ全開タックルの炎の足あと */
+    static void rageStep(ServerWorld w, Vec3d at) {
+        Fx.sprite(w, Particles.RING, at.add(0, 0.12, 0), 0xFF5010, 2.4, 0);
+        Fx.sprite(w, Particles.AURA, at.add(0, 0.7, 0), 0xFF2810, 1.2, 0);
+        Fx.sprite(w, Particles.GLOW, at.add(0, 0.9, 0), 0xFF6010, 1.6, 0);
+    }
+
     /** 問答無用ラッシュの拳の残像 */
     private static void rushShow(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
@@ -473,6 +491,13 @@ public final class Show {
         ServerWorld w = p.getServerWorld();
         ParticleEffect red = fade(0xFF2010, 0x300000, 2f);
         ParticleEffect cardboard = Fx.dust(0xB08850, 1.6f);
+        // オーラ全開中は、技を出すたびに炎が噴き上がる
+        boolean rage = slot < 3 && Skills.raging(p);
+        if (rage) {
+            aura(p, 36, 1.0, 3.0);
+            rageBurst(w, p.getPos().add(0, 0.9, 0));
+            if (slot == 2) rushShow(p);
+        }
         switch (slot) {
             case 0 -> {
                 // 地面を蹴り割る
