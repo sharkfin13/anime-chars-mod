@@ -8,7 +8,7 @@ final class ScreenFx {
     private static final int[] RAINBOW = {0xFF3030, 0xFF9020, 0xFFE020, 0x40E040, 0x30B0FF, 0x5050FF, 0xC050FF};
     private static final int[] LENGTH = {
             500, 700, 800, 2400,
-            750, 1200, 1400, 1800,
+            750, 1100, 1400, 1800,
             450, 700, 1100, 2800,
             450, 900, 1600, 2800,
             600, 1200, 1100, 4200};
@@ -129,12 +129,8 @@ final class ScreenFx {
                     box(ctx, x, y, 60 + i % 4 * 20, 2, argb(a * 0.7f, i % 2 == 0 ? 0xFF5040 : 0xFFE0D0));
                 }
             }
-            case 5 -> { // 段ボール箱のふたが上下から閉じる
-                int lid = (int) (h * 0.16f * Math.min(1f, t * 5f));
-                box(ctx, 0, 0, w, lid, argb(a * 0.85f, 0xB08850));
-                box(ctx, 0, h - lid, w, lid, argb(a * 0.85f, 0xB08850));
-                box(ctx, cx - 12, 0, 24, lid, argb(a * 0.8f, 0xD8C090));
-                box(ctx, cx - 12, h - lid, 24, lid, argb(a * 0.8f, 0xD8C090));
+            case 5 -> { // 箱を叩きつけた瞬間に、ふちが段ボール色に光る
+                if (ms >= 750) edges(ctx, w, h, 0xB08850, a * 0.8f);
             }
             case 6 -> { // 左右に大きなバツ
                 for (int s = -1; s <= 1; s += 2) {

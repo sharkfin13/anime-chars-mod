@@ -27,6 +27,8 @@ public final class Particles {
 
     public static final SimpleParticleType METEOR = make();
 
+    public static final SimpleParticleType BOX = make();
+
     private static SimpleParticleType make() {
         return FabricParticleTypes.simple(true);
     }
@@ -48,6 +50,7 @@ public final class Particles {
         add("slash", SLASH);
         add("impact", IMPACT);
         add("meteor", METEOR);
+        add("box", BOX);
     }
 
     private static void add(String name, SimpleParticleType type) {
