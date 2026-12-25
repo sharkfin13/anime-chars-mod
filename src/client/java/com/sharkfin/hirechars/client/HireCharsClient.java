@@ -97,6 +97,7 @@ public class HireCharsClient implements ClientModInitializer {
         });
         Poses.register();
         HireParticle.register();
+        Updater.register();
         HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
     }
 
