@@ -36,6 +36,7 @@ final class Anims {
             case 24 -> Anims2.a24(b);
             case 25 -> Anims2.a25(b);
             case 26 -> Anims2.a26(b);
+            case 27 -> Anims2.a27(b);
             default -> {
                 return null;
             }

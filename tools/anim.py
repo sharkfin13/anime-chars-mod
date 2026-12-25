@@ -195,6 +195,11 @@ M[26] = [K(0,'io', rl=(-30,0,10), rk=40, ll=(-30,0,-10), lk=40),
     K(10,'io', ra=(-35,-8,6), re=0, la=(30,0,-55), le=30, tb=58, h=(-40,0), rl=(-78,0,16), rk=108, ll=(38,0,-14), lk=108, y=-.65),
     K(16,'back', ra=(0,0,10), re=10, la=(0,0,-10), le=10, tb=0, rl=(0,0,4), ll=(0,0,-4), y=0)]
 
+# 全開ジャンプの滑空: 片腕を前に突き出して飛ぶ (体はエリトラの姿勢になる)
+M[27] = [K(0),
+    K(4,'out', ra=(-180,0,6), re=0, la=(12,0,-10), le=0, rl=(0,0,3), rk=0, ll=(10,0,-3), lk=12),
+    K(200,'lin', ra=(-180,0,6), re=0, la=(12,0,-10), le=0, rl=(0,0,3), rk=0, ll=(10,0,-3), lk=12)]
+
 def channels(frames):
     """部位の値を [tick, ease, 値(ラジアン)] の列にする"""
     used = set().union(*[f[2].keys() for f in frames])
@@ -214,7 +219,7 @@ def channels(frames):
         if 'sp' in used: put('body.yaw', t, e, math.radians(p.get('sp', 0)))
     return ch
 
-ALL = [(M[i][-1][0], channels(M[i])) for i in range(27)]
+ALL = [(M[i][-1][0], channels(M[i])) for i in range(28)]
 
 HEAD = ['package com.sharkfin.hirechars.client;', '',
         'import dev.kosmx.playerAnim.core.data.KeyframeAnimation;']
