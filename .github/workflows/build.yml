@@ -27,10 +27,18 @@ jobs:
           tag_name: latest
           name: Latest build
           files: build/libs/hirechars-*.jar
+      - name: Keep only the newest 3 jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          names() { gh release view latest --json assets -q '.assets[].name' | grep -E '^hirechars-[0-9.]+\.jar$' | sort -V; }
+          names | head -n -3 | while read -r old; do gh release delete-asset latest "$old" -y; done
+          names > /tmp/jars.txt
       - name: Save build log
         if: always()
         run: |
-          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error|BUILD|wrong|FAIL|symbol|location" build.log | head -n 150) > /tmp/result.txt || true
+          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "error|BUILD|wrong|FAIL|symbol|location" build.log | head -n 150; echo "jars:"; cat /tmp/jars.txt) > /tmp/result.txt || true
           git config user.name ci
           git config user.email ci@example.com
           git checkout --orphan ci-log
