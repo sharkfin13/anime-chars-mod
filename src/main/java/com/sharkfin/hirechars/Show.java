@@ -452,6 +452,21 @@ public final class Show {
         Fx.sprite(w, Particles.GLOW, at.add(0, 0.9, 0), 0xFF6010, 1.6, 0);
     }
 
+    /** はるか遠くへ飛んでいく相手の光の尾 */
+    static void flyingStar(ServerWorld w, Vec3d at) {
+        Fx.far(w, Particles.GLOW, at, 0xFF4010, 2.4, 0);
+        Fx.far(w, Particles.SPARK, at, 0xFFFFFF, 1.2, 0);
+    }
+
+    /** かなたで星になる */
+    static void starBurst(ServerWorld w, Vec3d at) {
+        Fx.far(w, Particles.GLOW, at, 0xFFF4B0, 9.0, 0);
+        Fx.far(w, Particles.SPARK, at, 0xFFFFFF, 8.0, 0);
+        Fx.far(w, Particles.IMPACT, at, 0xFF3010, 7.0, 0.4);
+        Fx.far(w, Particles.RING, at, 0xFFC040, 9.0, 0);
+        for (int i = 0; i < 8; i++) Fx.far(w, Particles.SPARK, around(at, i * 0.785, 5.0, (i % 3) * 2.0 - 2.0), 0xFFE060, 2.4, 0);
+    }
+
     /** 問答無用ラッシュの拳の残像 */
     private static void rushShow(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
