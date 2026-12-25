@@ -669,7 +669,6 @@ public final class Show {
                     if (age % 4 == 0) reticle(w, p.getPos().add(0, 0.15, 0), 2.6, age * 0.08);
                     return age < 60;
                 });
-                Tasks.later(75, () -> clearFinale(p));
             }
         }
     }
@@ -772,7 +771,7 @@ public final class Show {
     }
 
     /** ハイセ: 頭上に光の文字で CLEAR */
-    private static void clearFinale(ServerPlayerEntity p) {
+    static void clearFinale(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.14, 0), 0x60F0FF, 9, 0);
         Fx.sprite(w, Particles.IMPACT, p.getPos().add(0, 1.2, 0), 0x60F0FF, 3, 0);

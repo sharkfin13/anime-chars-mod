@@ -246,21 +246,8 @@ final class ScreenFx {
                             argb(a * (on ? 1f : 0.6f), buttons[i]));
                 }
             }
-            default -> { // 攻略本が開いてチェックが並び、最後に金の集中線
-                float open = Math.min(1f, t * 8f);
-                if (ms < 3500) {
-                    int bw = (int) (w * 0.2f * open);
-                    box(ctx, 8, h / 5, bw, h / 2, argb(0.75f, 0xF4E8C0));
-                    outline(ctx, 8, h / 5, bw, h / 2, 2, argb(0.9f, 0x8040C0));
-                    for (int i = 0; i < 6; i++) {
-                        int y = h / 5 + 10 + i * h / 14;
-                        box(ctx, 22, y, bw * 2 / 3, 3, argb(0.8f, 0x6030A0));
-                        if (ms > 1500 + i * 250) {
-                            ray(ctx, 14, y + 2, 45, -5, 0, 3, argb(1f, 0x20C040));
-                            ray(ctx, 14, y + 2, -45, 0, 9, 3, argb(1f, 0x20C040));
-                        }
-                    }
-                } else {
+            default -> { // 完全攻略: 発動した瞬間の金の集中線
+                if (ms < 800) {
                     for (int i = 0; i < 40; i++) {
                         ray(ctx, cx, cy, i * 9 + ms * 0.03f, (int) (diagonal * 0.5f), (int) diagonal + 10, 4, argb(a * 0.7f, i % 2 == 0 ? 0xFFD030 : 0xC070FF));
                     }
