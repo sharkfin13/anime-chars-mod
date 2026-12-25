@@ -2,6 +2,7 @@ package com.sharkfin.hirechars;
 
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.SimpleParticleType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -43,6 +44,11 @@ public final class Fx {
 
     public static void soundAt(ServerWorld w, Vec3d at, String id, float volume, float pitch) {
         w.playSound(null, at.x, at.y, at.z, SoundEvent.of(Identifier.ofVanilla(id)), SoundCategory.PLAYERS, volume, pitch);
+    }
+
+    /** 専用パーティクルを1枚出す。size は半分の幅(ブロック)、turn は向きやコマ番号 */
+    static void sprite(ServerWorld w, SimpleParticleType type, Vec3d at, int color, double size, double turn) {
+        w.spawnParticles(type, at.x, at.y, at.z, 0, color, size, turn, 1.0);
     }
 
     /** 8bit風の短いメロディ。数字は半音(0〜24) */

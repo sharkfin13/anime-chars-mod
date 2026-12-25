@@ -44,6 +44,7 @@ public class HireChars implements ModInitializer {
     public void onInitialize() {
         Net.register();
         Gear.register();
+        Particles.register();
         CommandBook.register();
         Registry.register(Registries.ITEM_GROUP, Identifier.of("hirechars", "main"), FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.hirechars"))
