@@ -476,6 +476,14 @@ public final class Show {
         Fx.soundAt(w, at, "entity.iron_golem.damage", 1.2f, 0.6f);
     }
 
+    /** 止まった相手がはじけ飛ぶ瞬間 */
+    static void smashOff(ServerWorld w, Vec3d at) {
+        Fx.sprite(w, Particles.IMPACT, at, 0xFFFFFF, 1.6, 0.2);
+        Fx.sprite(w, Particles.RING, at.add(0, -0.7, 0), 0xFF8020, 2.6, 0);
+        Fx.soundAt(w, at, "entity.zombie.attack_iron_door", 0.7f, 0.7f);
+        Fx.soundAt(w, at, "entity.player.attack.crit", 1.2f, 0.6f);
+    }
+
     /** ぶっ飛んでいく相手の跡 */
     static void blown(ServerWorld w, Vec3d at, int age) {
         Fx.sprite(w, Particles.GLOW, at, 0xFF5010, 0.9, 0);
