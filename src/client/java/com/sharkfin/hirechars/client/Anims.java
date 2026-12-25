@@ -510,31 +510,32 @@ final class Anims {
     }
 
     private static void a17(KeyframeAnimation.AnimationBuilder b) {
-        b.endTick = 24;
-        b.stopTick = 28;
-        k(b.rightArm.pitch, "0,io,0 3,exp,-1.5708 6,exp,-3.0543 10,exp,-0.5236 15,lin,-2.0944 19,exp,-1.0472 24,io,-0.3491");
-        k(b.rightArm.yaw, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0.5236 19,exp,0 24,io,0");
-        k(b.rightArm.roll, "0,io,0 3,exp,0.1745 6,exp,0.2618 10,exp,2.0944 15,lin,0 19,exp,1.0472 24,io,0.3491");
-        k(b.rightArm.bend, "0,io,-0 3,exp,-0 6,exp,-1.0472 10,exp,-0 15,lin,-2.0944 19,exp,-0.3491 24,io,-0.6981");
-        k(b.leftArm.pitch, "0,io,0 3,exp,-0.2618 6,exp,-1.5708 10,exp,-2.618 15,lin,0.3491 19,exp,-1.0472 24,io,-0.3491");
-        k(b.leftArm.yaw, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0 19,exp,0 24,io,0");
-        k(b.leftArm.roll, "0,io,0 3,exp,-0.9599 6,exp,-1.5708 10,exp,-0.4363 15,lin,-1.7453 19,exp,-1.0472 24,io,-0.3491");
-        k(b.leftArm.bend, "0,io,-0 3,exp,-1.0472 6,exp,-0 10,exp,-1.9199 15,lin,-0.6981 19,exp,-2.2689 24,io,-0.6981");
-        k(b.rightLeg.pitch, "0,io,0 3,exp,0 6,exp,-0.8727 10,exp,0 15,lin,0.5236 19,exp,0 24,io,0");
-        k(b.rightLeg.yaw, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0 19,exp,0 24,io,0");
-        k(b.rightLeg.roll, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0.3491 19,exp,0 24,io,0");
-        k(b.rightLeg.bend, "0,io,0 3,exp,0 6,exp,1.3963 10,exp,0 15,lin,0 19,exp,0 24,io,0");
-        k(b.leftLeg.pitch, "0,io,0 3,exp,0 6,exp,0 10,exp,-1.0472 15,lin,0 19,exp,0 24,io,0");
-        k(b.leftLeg.yaw, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0 19,exp,0 24,io,0");
-        k(b.leftLeg.roll, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0 19,exp,0 24,io,0");
-        k(b.leftLeg.bend, "0,io,0 3,exp,0 6,exp,0 10,exp,1.5708 15,lin,0 19,exp,0 24,io,0");
-        k(b.torso.pitch, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0 19,exp,0 24,io,0");
-        k(b.torso.yaw, "0,io,0 3,exp,0 6,exp,0.6109 10,exp,-0.6981 15,lin,0 19,exp,0.3491 24,io,0");
-        k(b.torso.roll, "0,io,0 3,exp,0 6,exp,0 10,exp,0 15,lin,0 19,exp,0.2618 24,io,0");
-        k(b.torso.bend, "0,io,0 3,exp,-0.1745 6,exp,0 10,exp,0.5236 15,lin,-0.5236 19,exp,0.2618 24,io,0.1745");
-        k(b.head.pitch, "0,io,0 3,exp,0 6,exp,-0.3491 10,exp,0.5236 15,lin,-0.5236 19,exp,0.1745 24,io,0");
-        k(b.head.yaw, "0,io,0 3,exp,0.5236 6,exp,-0.5236 10,exp,0.6981 15,lin,-0.6109 19,exp,0.3491 24,io,0");
-        k(b.body.y, "0,io,0 3,exp,0 6,exp,0 10,exp,-0.25 15,lin,0.1 19,exp,0 24,io,0");
+        b.endTick = 32;
+        b.stopTick = 36;
+        k(b.rightArm.pitch, "0,io,0 4,out,-1.8326 7,io,-1.8326 8,lin,-1.9548 9,lin,-1.4661 10,lin,-1.9548 11,lin,-1.4661 12,lin,-1.9548 15,exp,-3.1067 18,out,-1.5708 20,back,-1.6755 32,io,-1.6406");
+        k(b.rightArm.yaw, "0,io,0 4,out,-0.5585 7,io,-0.5585 8,lin,-0.5585 9,lin,-0.5585 10,lin,-0.5585 11,lin,-0.5585 12,lin,-0.5585 15,exp,0 18,out,0.0698 20,back,0.1047 32,io,0.1047");
+        k(b.rightArm.roll, "0,io,0 4,out,0 7,io,0 8,lin,0 9,lin,0 10,lin,0 11,lin,0 12,lin,0 15,exp,0.4887 18,out,0.2094 20,back,0.1745 32,io,0.1745");
+        k(b.rightArm.bend, "0,io,-0 4,out,-2.2689 7,io,-2.2689 8,lin,-2.234 9,lin,-2.234 10,lin,-2.234 11,lin,-2.234 12,lin,-2.234 15,exp,-0.4363 18,out,-0 20,back,-0 32,io,-0");
+        k(b.leftArm.pitch, "0,io,0 4,out,0.4363 7,io,0.4363 8,lin,0.4363 9,lin,-0.1745 10,lin,0.4363 11,lin,-0.1745 12,lin,0.4363 15,exp,0.6109 18,out,0.5236 20,back,0.6632 32,io,0.6632");
+        k(b.leftArm.yaw, "0,io,0 4,out,0 7,io,0 8,lin,0 9,lin,0 10,lin,0 11,lin,0 12,lin,0 15,exp,0 18,out,0 20,back,0.3491 32,io,0.3491");
+        k(b.leftArm.roll, "0,io,0 4,out,-0.6109 7,io,-0.6632 8,lin,-0.5236 9,lin,-1.309 10,lin,-0.5236 11,lin,-1.309 12,lin,-0.5236 15,exp,-0.9599 18,out,-0.733 20,back,-0.3142 32,io,-0.3142");
+        k(b.leftArm.bend, "0,io,-0 4,out,-0.5236 7,io,-0.5236 8,lin,-1.6581 9,lin,-0.2618 10,lin,-1.6581 11,lin,-0.2618 12,lin,-1.6581 15,exp,-0.1745 18,out,-0.3491 20,back,-1.8326 32,io,-1.8326");
+        k(b.rightLeg.pitch, "0,io,0 4,out,-0.4887 7,io,-0.4887 8,lin,-0.3142 9,lin,-0.3142 10,lin,-0.3142 11,lin,-0.3142 12,lin,-0.3142 15,exp,-0.6109 18,out,-0.1047 20,back,-0.0698 32,io,-0.0698");
+        k(b.rightLeg.yaw, "0,io,0 4,out,0 7,io,0 8,lin,0 9,lin,0 10,lin,0 11,lin,0 12,lin,0 15,exp,0 18,out,0 20,back,0 32,io,0");
+        k(b.rightLeg.roll, "0,io,0 4,out,0.2094 7,io,0.2094 8,lin,0.2443 9,lin,0.2443 10,lin,0.2443 11,lin,0.2443 12,lin,0.2443 15,exp,0.1396 18,out,0.3142 20,back,0.3491 32,io,0.3491");
+        k(b.rightLeg.bend, "0,io,0 4,out,0.7854 7,io,0.7854 8,lin,0.3491 9,lin,0.6632 10,lin,0.3491 11,lin,0.6632 12,lin,0.3491 15,exp,1.2217 18,out,0 20,back,0 32,io,0");
+        k(b.leftLeg.pitch, "0,io,0 4,out,0.384 7,io,0.384 8,lin,0.2443 9,lin,0.2443 10,lin,0.2443 11,lin,0.2443 12,lin,0.2443 15,exp,0.1396 18,out,0.2094 20,back,0.2443 32,io,0.2443");
+        k(b.leftLeg.yaw, "0,io,0 4,out,0 7,io,0 8,lin,0 9,lin,0 10,lin,0 11,lin,0 12,lin,0 15,exp,0 18,out,0 20,back,0 32,io,0");
+        k(b.leftLeg.roll, "0,io,0 4,out,-0.2094 7,io,-0.2094 8,lin,-0.2443 9,lin,-0.2443 10,lin,-0.2443 11,lin,-0.2443 12,lin,-0.2443 15,exp,-0.1745 18,out,-0.3491 20,back,-0.384 32,io,-0.384");
+        k(b.leftLeg.bend, "0,io,0 4,out,0.4363 7,io,0.4363 8,lin,0.5585 9,lin,0.2443 10,lin,0.5585 11,lin,0.2443 12,lin,0.5585 15,exp,0 18,out,0.1745 20,back,0.2094 32,io,0.2094");
+        k(b.torso.pitch, "0,io,0 4,out,0 7,io,0 8,lin,0 9,lin,0 10,lin,0 11,lin,0 12,lin,0 15,exp,0 18,out,0 20,back,0 32,io,0");
+        k(b.torso.yaw, "0,io,0 4,out,0.4887 7,io,0.5236 8,lin,-0.3142 9,lin,0.384 10,lin,-0.1396 11,lin,0.4887 12,lin,-0.4189 15,exp,0 18,out,-0.9076 20,back,-1.0123 32,io,-0.9774");
+        k(b.torso.roll, "0,io,0 4,out,0 7,io,0 8,lin,0.2094 9,lin,-0.2443 10,lin,0.1047 11,lin,-0.3142 12,lin,0.2793 15,exp,0 18,out,0 20,back,0.0698 32,io,0.0698");
+        k(b.torso.bend, "0,io,0 4,out,0.4887 7,io,0.5236 8,lin,0.1047 9,lin,0.384 10,lin,0.1047 11,lin,0.384 12,lin,0.1047 15,exp,-0.3142 18,out,0.1047 20,back,-0.1047 32,io,-0.0873");
+        k(b.head.pitch, "0,io,0 4,out,0.5585 7,io,0.5934 8,lin,0.2618 9,lin,-0.1745 10,lin,0.4887 11,lin,0.0873 12,lin,-0.3142 15,exp,-0.4189 18,out,0.1396 20,back,-0.1047 32,io,-0.1745");
+        k(b.head.yaw, "0,io,0 4,out,-0.1396 7,io,-0.1396 8,lin,-0.6109 9,lin,0.5236 10,lin,-0.2618 11,lin,0.733 12,lin,-0.6981 15,exp,0 18,out,0.8378 20,back,0.9774 32,io,0.9076");
+        k(b.body.y, "0,io,0 4,out,-0.3 7,io,-0.32 8,lin,-0.1 9,lin,-0.22 10,lin,-0.1 11,lin,-0.22 12,lin,-0.1 15,exp,0.35 18,out,-0.08 20,back,-0.08 32,io,-0.08");
+        k(b.body.yaw, "0,io,0 4,out,0 7,io,0 8,lin,0 9,lin,0 10,lin,0 11,lin,0 12,lin,0 15,exp,3.1416 18,out,6.2832 20,back,6.2832 32,io,6.2832");
     }
 
     private static void a18(KeyframeAnimation.AnimationBuilder b) {
