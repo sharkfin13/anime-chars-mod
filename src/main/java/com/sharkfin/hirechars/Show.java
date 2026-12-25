@@ -452,6 +452,24 @@ public final class Show {
         Fx.sprite(w, Particles.GLOW, at.add(0, 0.9, 0), 0xFF6010, 1.6, 0);
     }
 
+    /** ぶっ飛んでいく相手の跡 */
+    static void blown(ServerWorld w, Vec3d at, int age) {
+        Fx.sprite(w, Particles.GLOW, at, 0xFF5010, 0.9, 0);
+        Fx.sprite(w, Particles.SPARK, at, 0xFFFFFF, 0.5, 0);
+        Fx.spawn(w, ParticleTypes.CLOUD, at, 3, 0.15, 0.02);
+        if (age == 1) Fx.sprite(w, Particles.IMPACT, at, 0xFFB060, 1.8, 0.4);
+    }
+
+    /** ぶん回している間の風 */
+    static void swing(ServerWorld w, Vec3d at, int age) {
+        Fx.sprite(w, Particles.SLASH, at, 0xFF6020, 1.8, age * 1.05);
+        Fx.sprite(w, Particles.GLOW, at, 0xFF3010, 1.2, 0);
+        if (age % 6 == 0) {
+            Fx.sprite(w, Particles.RING, at.add(0, -1.2, 0), 0xFF8020, 3.4, 0);
+            Fx.soundAt(w, at, "entity.player.attack.sweep", 1.4f, 0.6f + age * 0.02f);
+        }
+    }
+
     /** はるか遠くへ飛んでいく相手の光の尾 */
     static void flyingStar(ServerWorld w, Vec3d at) {
         Fx.far(w, Particles.GLOW, at, 0xFF4010, 2.4, 0);
