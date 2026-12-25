@@ -428,3 +428,10 @@ for tag, names in {
 }.items():
     save_json(f'src/main/resources/data/minecraft/tags/item/{tag}.json',
               {'replace': False, 'values': ['hirechars:' + n for n in names]})
+
+# tools/cutin/ に画像を置くと、奥義のカットインがその画像になる
+import os
+for name in ['chaisu', 'ham', 'haime', 'gin', 'haise']:
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cutin', f'cutin_{name}.png')
+    if os.path.exists(path):
+        Image.open(path).convert('RGBA').resize((512, 512), Image.LANCZOS).save(f'{root}/textures/gui/cutin_{name}.png')
