@@ -272,7 +272,7 @@ public final class Skills {
                 if (target == null) return noTarget(p);
                 throwEnemy(p, target);
             }
-            case 2 -> rush(p);
+            case 2 -> leap(p);
             default -> {
                 RAGE.put(p.getUuid(), w.getTime() + 300);
                 effect(p, StatusEffects.STRENGTH, 300, 2);
@@ -495,57 +495,39 @@ public final class Skills {
         });
     }
 
-    /** 問答無用ラッシュ: 何を言われても聞かずに、拳を打ちこみ続ける */
-    private static void rush(ServerPlayerEntity p) {
+    /** 爆裂ジャンプ: 地面を蹴り割って、高く遠くへ飛ぶ */
+    private static void leap(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        // オーラ全開中は拳が速くなり、とどめで赤い衝撃波が前へ走る
+        // オーラ全開中は、もっと高く遠くへ飛んで、着地で周りを吹っ飛ばす
         boolean rage = raging(p);
-        effect(p, StatusEffects.RESISTANCE, 40, 2);
-        Fx.sound(p, "entity.villager.no", 1.2f, 0.9f);
+        Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
         Tasks.run(age -> {
             if (!online(p, w)) return false;
-            // ラッシュの間は悪い効果を受けつけない
-            List<RegistryEntry<StatusEffect>> bad = new ArrayList<>();
-            for (StatusEffectInstance s : p.getStatusEffects()) {
-                if (s.getEffectType().value().getCategory() == StatusEffectCategory.HARMFUL) bad.add(s.getEffectType());
-            }
-            bad.forEach(p::removeStatusEffect);
-            p.extinguish();
-            Vec3d look = Vec3d.fromPolar(0, p.getYaw());
-            boolean last = age == 33;
-            if ((age >= 3 && age <= 27 && age % (rage ? 2 : 3) == 0) || last) {
-                for (LivingEntity e : enemies(p, p.getPos().add(look.multiply(2)).add(0, 1, 0), rage ? 3.4 : 2.6)) {
-                    hit(p, e, last ? (rage ? 18 : 12) : (rage ? 4 : 3));
-                    if (last) {
-                        smash(p.getPos(), e, 3.6, 1.0);
-                    } else {
-                        push(e, new Vec3d(look.x * 0.12, 0.05, look.z * 0.12));
-                    }
+            p.fallDistance = 0;
+            // 3tick しゃがんでから蹴る
+            if (age < 3) return true;
+            if (age == 3) {
+                double forward = rage ? 2.6 : 1.8;
+                push(p, new Vec3d(dir.x * forward, rage ? 1.9 : 1.5, dir.z * forward));
+                Show.leapKick(w, p.getPos(), rage);
+                for (LivingEntity e : enemies(p, p.getPos(), rage ? 5 : 3.5)) {
+                    hit(p, e, rage ? 14 : 6);
+                    smash(p.getPos(), e, rage ? 3.0 : 2.0, 0.8);
                 }
-                if (!last) push(p, new Vec3d(look.x * 0.18, -0.08, look.z * 0.18));
+                return true;
             }
-            if (last && rage) redWave(p, p.getPos(), look);
-            return !last;
-        });
-    }
-
-    /** 地面を走っていく赤い衝撃波 */
-    private static void redWave(ServerPlayerEntity p, Vec3d from, Vec3d look) {
-        ServerWorld w = p.getServerWorld();
-        Set<LivingEntity> done = new HashSet<>();
-        Tasks.run(age -> {
-            if (!online(p, w)) return false;
-            if (age % 2 == 0) {
-                Vec3d at = from.add(look.multiply(3 + age)).add(0, 0.8, 0);
-                Show.rageBurst(w, at);
-                for (LivingEntity e : enemies(p, at, 3)) {
-                    if (done.add(e)) {
-                        hit(p, e, 14);
-                        smash(from, e, 3.0, 1.0);
-                    }
+            if (age < 14) Show.trail(w, p.getPos().add(0, 0.5, 0));
+            if (age < 8 || (age < 160 && !p.isOnGround() && !p.isTouchingWater())) return true;
+            Show.anim(p, Chara.HAM, 26);
+            Show.leapLand(w, p.getPos(), rage);
+            if (rage) {
+                Show.rageBurst(w, p.getPos().add(0, 1, 0));
+                for (LivingEntity e : enemies(p, p.getPos(), 7)) {
+                    hit(p, e, 20);
+                    smash(p.getPos(), e, 3.4, 1.0);
                 }
             }
-            return age < 10;
+            return false;
         });
     }
 
