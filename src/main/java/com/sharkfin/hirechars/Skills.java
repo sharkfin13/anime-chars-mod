@@ -135,18 +135,14 @@ public final class Skills {
         switch (slot) {
             case 0 -> {
                 Palette paint = Palette.of(p);
-                Vec3d from = p.getEyePos().add(0, -0.3, 0);
-                Vec3d dir = p.getRotationVector();
-                Set<LivingEntity> done = new HashSet<>();
-                for (double d = 1; d <= 12; d += 0.5) {
-                    Vec3d at = from.add(dir.multiply(d));
-                    Fx.spawn(w, Fx.dust(paint.color, 2f), at, 8, 0.25, 0);
-                    for (LivingEntity e : enemies(p, at, 1.3)) {
-                        if (done.add(e)) {
-                            hit(p, e, paint.damage);
-                            paint.onEnemy(e);
-                            knock(p.getPos(), e, 0.6, 0.35);
-                        }
+                // 筆を横に振った扇の形に当たる
+                Vec3d look = Vec3d.fromPolar(0, p.getYaw());
+                for (LivingEntity e : enemies(p, p.getPos().add(0, 1, 0), 4.8)) {
+                    Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
+                    if (to.dotProduct(look) > 0.15 && p.canSee(e)) {
+                        hit(p, e, paint.damage);
+                        paint.onEnemy(e);
+                        knock(p.getPos(), e, 0.6, 0.35);
                     }
                 }
                 paint.onSelf(p);
