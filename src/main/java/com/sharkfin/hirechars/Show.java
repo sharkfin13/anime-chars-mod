@@ -348,39 +348,45 @@ public final class Show {
         });
     }
 
-    /** 段ボールスマッシュ: 持ち上げて、叩きつけて、箱がはじける */
-    static void boxSlam(ServerPlayerEntity p) {
+    /** 投げた相手が引く赤い尾 */
+    static void trail(ServerWorld w, Vec3d at) {
+        Fx.sprite(w, Particles.GLOW, at, 0xFF4010, 1.0, 0);
+        Fx.spawn(w, ParticleTypes.CLOUD, at, 3, 0.2, 0.02);
+    }
+
+    /** 投げた相手が落ちた衝撃 */
+    static void throwLand(ServerWorld w, Vec3d at) {
+        Vec3d ground = at.add(0, 0.15, 0);
+        Fx.sprite(w, Particles.RING, ground, 0xFF3010, 4.5, 0);
+        Fx.sprite(w, Particles.RING, ground, 0xFFFFFF, 3, 0);
+        Fx.sprite(w, Particles.IMPACT, ground.add(0, 0.8, 0), 0xFFB060, 3, 0.3);
+        Fx.spawn(w, ParticleTypes.EXPLOSION, ground.add(0, 0.6, 0), 3, 0.8, 0);
+        for (int i = 0; i < 8; i++) {
+            crack(w, ground, new Vec3d(Math.cos(i * 0.785), 0, Math.sin(i * 0.785)), Fx.dust(0x806040, 1.6f));
+        }
+        scraps(w, ground.add(0, 0.6, 0));
+    }
+
+    /** 問答無用ラッシュの拳の残像 */
+    private static void rushShow(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Vec3d forward = Vec3d.fromPolar(0, p.getYaw());
+        Vec3d side = sideOf(p);
         Tasks.run(age -> {
-            Vec3d feet = p.getPos();
-            Vec3d over = feet.add(0, 3.1, 0);
-            Vec3d land = feet.add(forward.multiply(3)).add(0, 0.9, 0);
-            if (age < 5) {
-                Fx.sprite(w, Particles.BOX, feet.add(forward.multiply(1.2 - age * 0.24)).add(0, 0.6 + age * 0.5, 0), 0xFFFFFF, 1.0 + age * 0.1, 0);
-                return true;
+            if (age >= 3 && age <= 27) {
+                int hand = age % 2 == 0 ? 1 : -1;
+                Vec3d fist = p.getPos().add(forward.multiply(1.7 + w.random.nextDouble() * 0.9))
+                        .add(side.multiply(hand * (0.2 + w.random.nextDouble() * 0.8))).add(0, 0.7 + w.random.nextDouble() * 1.1, 0);
+                Fx.sprite(w, Particles.IMPACT, fist, age % 3 == 0 ? 0xFFFFFF : 0xFF4018, 0.75, age * 1.3);
+                if (age % 2 == 0) Fx.sprite(w, Particles.SLASH, fist, 0xFF6020, 0.9, age * 2.1);
+                if (age % 3 == 0) Fx.soundAt(w, fist, "entity.player.attack.strong", 1f, 0.9f + age * 0.02f);
             }
-            if (age < 12) {
-                Fx.sprite(w, Particles.BOX, over, 0xFFFFFF, 1.5, Math.sin(age * 1.7) * 0.08);
-                if (age == 7) Fx.sprite(w, Particles.GLOW, over, 0xFF4010, 2.2, 0);
-                return true;
-            }
-            if (age < 15) {
-                double k = (age - 11) / 4.0;
-                Vec3d at = over.lerp(land, k).add(0, Math.sin(k * 3.14) * 0.8, 0);
-                Fx.sprite(w, Particles.BOX, at, 0xFFFFFF, 1.6, k * 0.9);
-                return true;
-            }
-            Vec3d ground = land.add(0, -0.75, 0);
-            Fx.sprite(w, Particles.RING, ground, 0xFF8020, 4.5, 0);
-            Fx.sprite(w, Particles.RING, ground, 0xFFFFFF, 3, 0);
-            Fx.sprite(w, Particles.IMPACT, land, 0xFFC060, 3, 0.3);
-            Fx.spawn(w, ParticleTypes.EXPLOSION, land, 3, 0.8, 0);
-            Fx.spawn(w, Fx.dust(0xB08850, 2f), land, 60, 1.2, 0.3);
-            for (int i = 0; i < 8; i++) {
-                crack(w, ground, new Vec3d(Math.cos(i * 0.785), 0, Math.sin(i * 0.785)), Fx.dust(0x806040, 1.6f));
-            }
-            scraps(w, land);
+            if (age < 33) return true;
+            Vec3d end = p.getPos().add(forward.multiply(2.4)).add(0, 1.1, 0);
+            punch(w, end);
+            Fx.sprite(w, Particles.IMPACT, end, 0xFFD060, 3.6, 0.2);
+            scraps(w, end);
+            Fx.soundAt(w, end, "entity.generic.explode", 1f, 1f);
             return false;
         });
     }
@@ -422,11 +428,14 @@ public final class Show {
                     return age < 13;
                 });
             }
-            case 1 -> boxSlam(p);
+            case 1 -> {
+                aura(p, 14, 0.9, 2.8);
+                Fx.sprite(w, Particles.RING, p.getPos().add(0, 0.15, 0), 0xFF3010, 2.4, 0);
+            }
             case 2 -> {
-                aura(p, 30, 1.0, 2.8);
-                wave(w, red, p.getPos().add(0, 1, 0), 3, 6, 0);
+                aura(p, 34, 1.0, 2.8);
                 Fx.spawn(w, ParticleTypes.ANGRY_VILLAGER, p.getPos().add(0, 2.2, 0), 6, 0.4, 0);
+                rushShow(p);
             }
             default -> {
                 aura(p, 60, 1.6, 4.5);
