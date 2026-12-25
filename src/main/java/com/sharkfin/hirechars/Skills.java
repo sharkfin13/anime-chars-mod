@@ -226,41 +226,14 @@ public final class Skills {
                 });
             }
             case 1 -> {
-                // 大きな段ボール箱を持ち上げて、目の前に叩きつける
-                Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
-                Fx.sound(p, "item.armor.equip_leather", 1.5f, 0.6f);
-                Tasks.run(age -> {
-                    if (!online(p, w)) return false;
-                    if (age < 15) return true;
-                    Vec3d at = p.getPos().add(dir.multiply(3));
-                    for (LivingEntity e : enemies(p, at.add(0, 1, 0), 3.5)) {
-                        hit(p, e, 16);
-                        knock(p.getPos(), e, 1.1, 0.8);
-                    }
-                    Fx.sound(p, "entity.generic.explode", 1f, 0.8f);
-                    Fx.sound(p, "item.shield.break", 1.5f, 0.6f);
-                    return false;
-                });
-            }
-            case 2 -> {
-                List<RegistryEntry<StatusEffect>> bad = new ArrayList<>();
-                for (StatusEffectInstance s : p.getStatusEffects()) {
-                    if (s.getEffectType().value().getCategory() == StatusEffectCategory.HARMFUL) bad.add(s.getEffectType());
+                LivingEntity target = aimed(p, 8);
+                if (target == null) {
+                    target = enemies(p, p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(2)), 3).stream().findFirst().orElse(null);
                 }
-                bad.forEach(p::removeStatusEffect);
-                p.extinguish();
-                Fx.sound(p, "entity.villager.no", 1.2f, 0.9f);
-                Tasks.run(age -> {
-                    if (!online(p, w)) return false;
-                    List<RegistryEntry<StatusEffect>> again = new ArrayList<>();
-                    for (StatusEffectInstance s : p.getStatusEffects()) {
-                        if (s.getEffectType().value().getCategory() == StatusEffectCategory.HARMFUL) again.add(s.getEffectType());
-                    }
-                    again.forEach(p::removeStatusEffect);
-                    if (age % 5 == 0) Fx.spawn(w, ParticleTypes.ANGRY_VILLAGER, p.getPos().add(0, 2, 0), 1, 0.3, 0);
-                    return age < 160;
-                });
+                if (target == null) return noTarget(p);
+                throwEnemy(p, target);
             }
+            case 2 -> rush(p);
             default -> {
                 effect(p, StatusEffects.STRENGTH, 300, 2);
                 effect(p, StatusEffects.SPEED, 300, 1);
@@ -288,6 +261,88 @@ public final class Skills {
             }
         }
         return true;
+    }
+
+    /** ぶん投げ: つかんで頭の上に持ち上げ、前へ投げ飛ばす */
+    private static void throwEnemy(ServerPlayerEntity p, LivingEntity target) {
+        ServerWorld w = p.getServerWorld();
+        // 大きすぎる相手は持ち上がらないので、なぐる
+        if (target.getWidth() > 2) {
+            hit(p, target, 18);
+            Show.punch(w, target.getBoundingBox().getCenter());
+            return;
+        }
+        Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
+        Set<LivingEntity> done = new HashSet<>();
+        done.add(target);
+        Fx.sound(p, "entity.iron_golem.attack", 1.2f, 0.7f);
+        Tasks.run(age -> {
+            if (!online(p, w) || !target.isAlive()) return false;
+            if (age < 13) {
+                Vec3d hands = age < 4 ? p.getPos().add(dir.multiply(1.2)).add(0, 0.4, 0) : p.getPos().add(0, 2.3, 0);
+                target.requestTeleport(hands.x, hands.y, hands.z);
+                push(target, Vec3d.ZERO);
+                target.fallDistance = 0;
+                return true;
+            }
+            if (age == 13) {
+                push(target, new Vec3d(dir.x * 2.1, 0.35, dir.z * 2.1));
+                Fx.sound(p, "entity.ravager.attack", 1.2f, 0.9f);
+                return true;
+            }
+            // 飛んでいく途中でぶつかった敵も巻きこむ
+            Vec3d at = target.getBoundingBox().getCenter();
+            Show.trail(w, at);
+            for (LivingEntity e : enemies(p, at, 1.8)) {
+                if (done.add(e)) {
+                    hit(p, e, 12);
+                    knock(p.getPos(), e, 1.2, 0.5);
+                }
+            }
+            if (age < 18 || (age < 34 && !target.isOnGround() && !target.horizontalCollision)) return true;
+            Show.throwLand(w, target.getPos());
+            Fx.soundAt(w, target.getPos(), "entity.generic.explode", 1f, 0.8f);
+            target.fallDistance = 0;
+            hit(p, target, 16);
+            for (LivingEntity e : enemies(p, target.getPos().add(0, 1, 0), 3.5)) {
+                if (e != target) {
+                    hit(p, e, 10);
+                    knock(target.getPos(), e, 0.9, 0.6);
+                }
+            }
+            return false;
+        });
+    }
+
+    /** 問答無用ラッシュ: 何を言われても聞かずに、拳を打ちこみ続ける */
+    private static void rush(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        effect(p, StatusEffects.RESISTANCE, 40, 2);
+        Fx.sound(p, "entity.villager.no", 1.2f, 0.9f);
+        Tasks.run(age -> {
+            if (!online(p, w)) return false;
+            // ラッシュの間は悪い効果を受けつけない
+            List<RegistryEntry<StatusEffect>> bad = new ArrayList<>();
+            for (StatusEffectInstance s : p.getStatusEffects()) {
+                if (s.getEffectType().value().getCategory() == StatusEffectCategory.HARMFUL) bad.add(s.getEffectType());
+            }
+            bad.forEach(p::removeStatusEffect);
+            p.extinguish();
+            Vec3d look = Vec3d.fromPolar(0, p.getYaw());
+            boolean last = age == 33;
+            if ((age >= 3 && age <= 27 && age % 3 == 0) || last) {
+                for (LivingEntity e : enemies(p, p.getPos().add(look.multiply(2)).add(0, 1, 0), 2.6)) {
+                    hit(p, e, last ? 12 : 3);
+                    if (last) {
+                        knock(p.getPos(), e, 2.0, 0.7);
+                    } else {
+                        push(e, new Vec3d(look.x * 0.12, 0.05, look.z * 0.12));
+                    }
+                }
+                if (!last) push(p, new Vec3d(look.x * 0.18, -0.08, look.z * 0.18));
+            }
+            return !last;
+        });
     }
 
     // ───────── ヒレ(おふざけ発明家) ─────────

@@ -8,7 +8,7 @@ final class ScreenFx {
     private static final int[] RAINBOW = {0xFF3030, 0xFF9020, 0xFFE020, 0x40E040, 0x30B0FF, 0x5050FF, 0xC050FF};
     private static final int[] LENGTH = {
             500, 700, 800, 2400,
-            750, 1100, 1400, 1800,
+            750, 1100, 1800, 1800,
             450, 700, 1100, 2800,
             450, 900, 1600, 2800,
             600, 1200, 1100, 4200};
@@ -129,14 +129,14 @@ final class ScreenFx {
                     box(ctx, x, y, 60 + i % 4 * 20, 2, argb(a * 0.7f, i % 2 == 0 ? 0xFF5040 : 0xFFE0D0));
                 }
             }
-            case 5 -> { // 箱を叩きつけた瞬間に、ふちが段ボール色に光る
-                if (ms >= 750) edges(ctx, w, h, 0xB08850, a * 0.8f);
+            case 5 -> { // 投げた瞬間に、ふちが段ボール色に光る
+                if (ms >= 650) edges(ctx, w, h, 0xB08850, a * 0.8f);
             }
-            case 6 -> { // 左右に大きなバツ
-                for (int s = -1; s <= 1; s += 2) {
-                    float px = cx + s * w * 0.33f + (float) Math.sin(ms * 0.05) * 4;
-                    ray(ctx, px, cy, 45, -30, 30, 9, argb(a * 0.85f, 0xFF3020));
-                    ray(ctx, px, cy, -45, -30, 30, 9, argb(a * 0.85f, 0xFF3020));
+            case 6 -> { // ラッシュの集中線
+                int seed = (int) (ms / 80);
+                for (int i = 0; i < 16; i++) {
+                    int deg = (seed * 47 + i * 83) % 360;
+                    ray(ctx, cx, cy, deg, (int) (diagonal * 0.55f), (int) diagonal + 10, 3 + i % 3, argb(a * 0.7f, i % 3 == 0 ? 0xFFFFFF : 0xFF3020));
                 }
             }
             case 7 -> { // 脈打つ赤いふちと、下から昇る炎
