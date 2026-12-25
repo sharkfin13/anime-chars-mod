@@ -425,4 +425,29 @@ final class Anims2 {
         Anims.k(b.head.yaw, "0,io,0 2,exp,0 10,io,0 16,back,0");
         Anims.k(b.body.y, "0,io,0 2,exp,-0.65 10,io,-0.65 16,back,0");
     }
+
+    static void a27(KeyframeAnimation.AnimationBuilder b) {
+        b.endTick = 200;
+        b.stopTick = 204;
+        Anims.k(b.rightArm.pitch, "0,io,0 4,out,-3.1416 200,lin,-3.1416");
+        Anims.k(b.rightArm.yaw, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.rightArm.roll, "0,io,0 4,out,0.1047 200,lin,0.1047");
+        Anims.k(b.rightArm.bend, "0,io,-0 4,out,-0 200,lin,-0");
+        Anims.k(b.leftArm.pitch, "0,io,0 4,out,0.2094 200,lin,0.2094");
+        Anims.k(b.leftArm.yaw, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.leftArm.roll, "0,io,0 4,out,-0.1745 200,lin,-0.1745");
+        Anims.k(b.leftArm.bend, "0,io,-0 4,out,-0 200,lin,-0");
+        Anims.k(b.rightLeg.pitch, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.rightLeg.yaw, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.rightLeg.roll, "0,io,0 4,out,0.0524 200,lin,0.0524");
+        Anims.k(b.rightLeg.bend, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.leftLeg.pitch, "0,io,0 4,out,0.1745 200,lin,0.1745");
+        Anims.k(b.leftLeg.yaw, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.leftLeg.roll, "0,io,0 4,out,-0.0524 200,lin,-0.0524");
+        Anims.k(b.leftLeg.bend, "0,io,0 4,out,0.2094 200,lin,0.2094");
+        Anims.k(b.torso.pitch, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.torso.yaw, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.torso.roll, "0,io,0 4,out,0 200,lin,0");
+        Anims.k(b.torso.bend, "0,io,0 4,out,0 200,lin,0");
+    }
 }
