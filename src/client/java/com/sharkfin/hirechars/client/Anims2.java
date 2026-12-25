@@ -421,7 +421,7 @@ final class Anims2 {
         Anims.k(b.torso.yaw, "0,io,0 2,exp,0 4,out,0 7,back,0 13,lin,0 19,back,0");
         Anims.k(b.torso.roll, "0,io,0 2,exp,0 4,out,0 7,back,0 13,lin,0 19,back,0");
         Anims.k(b.torso.bend, "0,io,0 2,exp,1.0472 4,out,1.2915 7,back,1.0123 13,lin,1.0123 19,back,0");
-        Anims.k(b.head.pitch, "0,io,0 2,exp,-0.733 4,out,-0.9076 7,back,-0.6981 13,lin,-0.6981 19,back,0");
+        Anims.k(b.head.pitch, "0,io,0 2,exp,-0.1396 4,out,-0.1396 7,back,-0.1396 13,lin,-0.1396 19,back,0");
         Anims.k(b.head.yaw, "0,io,0 2,exp,0 4,out,0 7,back,0 13,lin,0 19,back,0");
         Anims.k(b.body.y, "0,io,0 2,exp,-0.65 4,out,-0.8 7,back,-0.65 13,lin,-0.65 19,back,0");
     }
