@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
-/** 茶椅子のスキル専用部屋 */
+/** チョコのスキル専用部屋 */
 public final class Room {
     public static final RegistryKey<World> KEY = RegistryKey.of(RegistryKeys.WORLD, Identifier.of("hirechars", "room"));
     private static final String FROM = "hirechars_from;";
@@ -77,6 +77,7 @@ public final class Room {
         targets.sort((a, b) -> Boolean.compare(a == caster, b == caster));
         for (LivingEntity e : targets) {
             Fx.burst(here, e.getPos().add(0, 1, 0), 0x50C8FF, 40, 0.5);
+            Show.selection(here, e.getPos().add(0, 1, 0), Vec3d.fromPolar(0, caster.getYaw() + 90), 0.7, 1.1, 0);
             Fx.soundAt(here, e.getPos(), "entity.enderman.teleport", 0.8f, 1.4f);
             e.stopRiding();
             if (leaving) sendBack(e);
@@ -100,7 +101,7 @@ public final class Room {
         if (!self) e.addCommandTag(BY + caster.getUuid());
         if (e instanceof ServerPlayerEntity && !self) {
             e.addCommandTag(UNTIL + (server.getOverworld().getTime() + DRAGGED_TICKS));
-            ((ServerPlayerEntity) e).sendMessage(Text.literal("茶椅子の部屋に連れてこられた! 3分で元の場所に戻る").withColor(0xFF8AD8), false);
+            ((ServerPlayerEntity) e).sendMessage(Text.literal("チョコの部屋に連れてこられた! 3分で元の場所に戻る").withColor(0xFF8AD8), false);
         }
         if (e instanceof MobEntity mob) {
             mob.setPersistent();

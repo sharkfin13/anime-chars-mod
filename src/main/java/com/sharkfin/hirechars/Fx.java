@@ -44,4 +44,12 @@ public final class Fx {
     public static void soundAt(ServerWorld w, Vec3d at, String id, float volume, float pitch) {
         w.playSound(null, at.x, at.y, at.z, SoundEvent.of(Identifier.ofVanilla(id)), SoundCategory.PLAYERS, volume, pitch);
     }
+
+    /** 8bit風の短いメロディ。数字は半音(0〜24) */
+    static void chip(ServerPlayerEntity p, int... notes) {
+        for (int i = 0; i < notes.length; i++) {
+            float pitch = (float) Math.pow(2, (notes[i] - 12) / 12.0);
+            Tasks.later(1 + i * 2, () -> sound(p, "block.note_block.bit", 1.2f, pitch));
+        }
+    }
 }

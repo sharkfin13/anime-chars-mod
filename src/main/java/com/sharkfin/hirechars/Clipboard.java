@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** 茶椅子のコピー&ペースト。コピーは60秒で消える */
+/** チョコのコピー&ペースト。コピーは60秒で消える */
 public final class Clipboard {
     static final String TAG = "hirechars_copy";
     private static final int MAX = 5;
@@ -113,6 +113,7 @@ public final class Clipboard {
             ALIVE.add(e.getUuid());
             if (!w.spawnEntity(e)) continue;
             Fx.burst(w, at.add(0, 1, 0), 0xFF8AD8, 30, 0.4);
+        Show.pcWindow(w, at.add(0, 1.2, 0), Vec3d.fromPolar(0, p.getYaw() + 90), 0.8, 1.1);
             guard(p, e.getUuid());
             i++;
         }
