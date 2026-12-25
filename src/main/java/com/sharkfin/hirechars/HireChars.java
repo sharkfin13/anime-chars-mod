@@ -115,7 +115,7 @@ public class HireChars implements ModInitializer {
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
                 entity.getCommandTags().contains(Skills.DECOY_TAG) ? ActionResult.FAIL : ActionResult.PASS);
 
-        // ハイメは爆発に慣れている
+        // ヒレは爆発に慣れている
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayerEntity p && charaOf(p) == Chara.HAIME && source.isIn(DamageTypeTags.IS_EXPLOSION)));
 

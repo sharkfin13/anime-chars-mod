@@ -126,7 +126,7 @@ public final class Skills {
         }
     }
 
-    // ───────── 茶椅子(課金デザイナー) ─────────
+    // ───────── チョコ(課金デザイナー) ─────────
 
     private static boolean chaisu(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
@@ -257,7 +257,7 @@ public final class Skills {
         return true;
     }
 
-    // ───────── ハイメ(おふざけ発明家) ─────────
+    // ───────── ヒレ(おふざけ発明家) ─────────
 
     private static boolean haime(ServerPlayerEntity p, int slot) {
         ServerWorld w = p.getServerWorld();
@@ -432,7 +432,7 @@ public final class Skills {
                     if (!online(p, w)) return false;
                     for (LivingEntity e : new ArrayList<>(infected)) {
                         if (!e.isAlive()) continue;
-                        Fx.spawn(w, ParticleTypes.SNOWFLAKE, e.getBoundingBox().getCenter(), 2, 0.35, 0.02);
+                        Fx.spawn(w, ParticleTypes.END_ROD, e.getBoundingBox().getCenter(), 2, 0.35, 0.02);
                         if (age % 20 == 0) {
                             hit(p, e, 3);
                             effect(e, StatusEffects.SLOWNESS, 25, 1);
@@ -483,7 +483,7 @@ public final class Skills {
         return true;
     }
 
-    // ───────── はいせ(読書ゲーマー) ─────────
+    // ───────── ハイセ(読書ゲーマー) ─────────
 
     /** コマンド。入力の番号: 0=しゃがみ2回, 1=しゃがみ→右, 2=右→しゃがみ, 3=右2回 */
     static boolean command(ServerPlayerEntity p, int code, float power, boolean homing) {
@@ -496,7 +496,7 @@ public final class Skills {
                     push(e, new Vec3d(0, 1.1, 0));
                     Show.arrowUp(w, e.getPos(), Vec3d.fromPolar(0, p.getYaw() + 90));
                 }
-                Fx.sound(p, "entity.firework_rocket.launch", 1.5f, 0.8f);
+                Fx.chip(p, 6, 10, 13, 18);
             }
             case 1 -> {
                 p.sendMessage(Text.literal("↓● 火の弾!").withColor(0xC070FF), true);
@@ -520,7 +520,7 @@ public final class Skills {
                     BlockPos pos = BlockPos.ofFloored(next);
                     return age < 30 && w.getBlockState(pos).getCollisionShape(w, pos).isEmpty();
                 });
-                Fx.sound(p, "entity.blaze.shoot", 1f, 1.2f);
+                Fx.chip(p, 18, 15, 11, 8);
             }
             case 3 -> {
                 p.sendMessage(Text.literal("●● 突進!").withColor(0xC070FF), true);
@@ -538,11 +538,11 @@ public final class Skills {
                     }
                     return age < 6;
                 });
-                Fx.sound(p, "entity.player.attack.knockback", 1f, 1.2f);
+                Fx.chip(p, 1, 8, 13);
             }
             default -> {
                 p.sendMessage(Text.literal("コマンド失敗…").withColor(0x999999), true);
-                Fx.sound(p, "block.note_block.bass", 1f, 0.6f);
+                Fx.chip(p, 6, 2, 0);
                 return false;
             }
         }
@@ -560,7 +560,7 @@ public final class Skills {
             Show.comboBurst(p);
             Show.anim(p, Chara.HAISE, 23);
             p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("FINISH!").withColor(0x30F0FF)));
-            Fx.sound(p, "entity.generic.explode", 1f, 1.5f);
+            Fx.chip(p, 13, 13, 18, 22, 24);
         });
     }
 
