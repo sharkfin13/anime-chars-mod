@@ -44,9 +44,10 @@ import java.util.UUID;
 public final class Skills {
     public static final String DECOY_TAG = "hirechars_decoy";
     private static final Set<ArmorStandEntity> DECOYS = new HashSet<>();
-    /** 完全攻略の対象 (使った人ごとに1体) */
-    private static final Map<UUID, LivingEntity> MARKS = new HashMap<>();
+    /** 完全攻略の対象 (使った人ごと) */
+    private static final Map<UUID, Set<LivingEntity>> MARKS = new HashMap<>();
     private static final int WALKTHROUGH_TICKS = 20 * 30;
+    private static final int WALKTHROUGH_RANGE = 18;
     private static final int[] RAINBOW = {0xFF3030, 0xFF9020, 0xFFE020, 0x40E040, 0x30B0FF, 0x5050FF, 0xC050FF};
 
     /** 発動できたら true (クールタイムに入る) */
@@ -664,20 +665,29 @@ public final class Skills {
                 });
             }
             default -> {
-                LivingEntity target = aimed(p, 32);
-                if (target == null) return noTarget(p);
-                MARKS.put(p.getUuid(), target);
-                effect(target, StatusEffects.GLOWING, WALKTHROUGH_TICKS, 0);
+                List<LivingEntity> found = enemies(p, p.getPos(), WALKTHROUGH_RANGE);
+                if (found.isEmpty()) return noTarget(p);
+                Set<LivingEntity> targets = new HashSet<>(found);
+                MARKS.put(p.getUuid(), targets);
                 Fx.sound(p, "item.book.page_turn", 2f, 0.8f);
-                String weak = new String[]{"火", "氷", "雷", "衝撃"}[weakness(target)];
                 p.sendMessage(Text.literal("―― 攻略本 ――").withColor(0xC070FF), false);
-                p.sendMessage(target.getName().copy().append("  HP " + (int) Math.ceil(target.getHealth()) + "/" + (int) target.getMaxHealth()
-                        + "  弱点: " + weak).withColor(0xE0C0FF), false);
-                p.sendMessage(Text.literal("30秒間、この相手への攻撃が3倍!").withColor(0xFFD030), false);
+                for (LivingEntity e : found) effect(e, StatusEffects.GLOWING, WALKTHROUGH_TICKS, 0);
+                // チャットがあふれないように、一覧は8体まで
+                for (LivingEntity e : found.stream().limit(8).toList()) {
+                    String weak = new String[]{"火", "氷", "雷", "衝撃"}[weakness(e)];
+                    p.sendMessage(e.getName().copy().append("  HP " + (int) Math.ceil(e.getHealth()) + "/" + (int) e.getMaxHealth()
+                            + "  弱点: " + weak).withColor(0xE0C0FF), false);
+                }
+                p.sendMessage(Text.literal(found.size() + "体を攻略中。30秒間、この敵たちへの攻撃が3倍!").withColor(0xFFD030), false);
+                int[] killed = {0};
                 Tasks.run(age -> {
                     // 使い直したら古いほうは終わる
-                    if (MARKS.get(p.getUuid()) != target) return false;
-                    if (target.isDead()) {
+                    if (MARKS.get(p.getUuid()) != targets) return false;
+                    targets.removeIf(e -> {
+                        if (e.isDead()) killed[0]++;
+                        return !e.isAlive();
+                    });
+                    if (targets.isEmpty() && killed[0] > 0) {
                         MARKS.remove(p.getUuid());
                         if (online(p, w)) {
                             p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("CLEAR!").withColor(0xFFD030)));
@@ -686,14 +696,18 @@ public final class Skills {
                         }
                         return false;
                     }
-                    if (age >= WALKTHROUGH_TICKS || !online(p, w) || !target.isAlive()) {
+                    if (age >= WALKTHROUGH_TICKS || targets.isEmpty() || !online(p, w)) {
                         MARKS.remove(p.getUuid());
-                        target.removeStatusEffect(StatusEffects.GLOWING);
+                        for (LivingEntity e : targets) e.removeStatusEffect(StatusEffects.GLOWING);
                         p.sendMessage(Text.literal("攻略が終わった").withColor(0xAAAAAA), true);
                         return false;
                     }
                     // 対象をロックオンし続ける
-                    if (age % 4 == 0) Show.reticle(w, target.getPos().add(0, 0.2, 0), target.getWidth() + 0.5, age * 0.15);
+                    if (age % 4 == 0) {
+                        for (LivingEntity e : targets.stream().limit(12).toList()) {
+                            Show.reticle(w, e.getPos().add(0, 0.2, 0), e.getWidth() + 0.5, age * 0.15);
+                        }
+                    }
                     return true;
                 });
             }
@@ -704,7 +718,7 @@ public final class Skills {
     /** 完全攻略の対象を攻撃したとき、ダメージを3倍にする */
     public static float boost(LivingEntity victim, DamageSource source, float amount) {
         if (victim.getWorld().isClient || amount <= 0 || !(source.getAttacker() instanceof ServerPlayerEntity p)
-                || MARKS.get(p.getUuid()) != victim) {
+                || !MARKS.getOrDefault(p.getUuid(), Set.of()).contains(victim)) {
             return amount;
         }
         if (victim.timeUntilRegen <= 10) {
