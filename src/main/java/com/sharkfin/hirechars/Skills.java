@@ -1,11 +1,13 @@
 package com.sharkfin.hirechars;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -180,38 +182,63 @@ public final class Skills {
         ServerWorld w = p.getServerWorld();
         switch (slot) {
             case 0 -> {
-                Vec3d dir = p.getRotationVector().multiply(1, 0, 1).normalize();
+                Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
                 Set<LivingEntity> done = new HashSet<>();
+                BlockState ground = w.getBlockState(p.getBlockPos().down());
+                if (!ground.isAir()) {
+                    Fx.spawn(w, new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), p.getPos().add(0, 0.1, 0), 60, 0.7, 0.2);
+                }
+                Fx.sound(p, "entity.generic.explode", 0.7f, 1.5f);
                 Fx.sound(p, "entity.ravager.roar", 0.7f, 1.3f);
                 Tasks.run(age -> {
                     if (!online(p, w)) return false;
-                    push(p, new Vec3d(dir.x * 1.3, p.isOnGround() ? 0.05 : -0.1, dir.z * 1.3));
-                    Fx.spawn(w, ParticleTypes.CLOUD, p.getPos(), 6, 0.3, 0.02);
-                    Fx.burst(w, p.getPos().add(0, 1, 0), 0xFF3020, 10, 0.4);
-                    for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), 2)) {
-                        if (done.add(e)) {
-                            hit(p, e, 12);
-                            knock(p.getPos(), e, 1.6, 0.7);
-                            Fx.sound(p, "entity.player.attack.knockback", 1f, 0.7f);
-                        }
+                    p.fallDistance = 0;
+                    // 3tick ふんばってから、地面を蹴ってまっすぐ飛ぶ
+                    if (age < 3) {
+                        push(p, new Vec3d(0, -0.1, 0));
+                        return true;
                     }
-                    return age < 9;
-                });
-            }
-            case 1 -> {
-                effect(p, StatusEffects.RESISTANCE, 100, 3);
-                Fx.sound(p, "item.armor.equip_leather", 1.5f, 0.8f);
-                Tasks.run(age -> {
-                    if (!online(p, w)) return false;
-                    if (age < 100) {
-                        if (age % 4 == 0) {
-                            for (double y = 0.2; y <= 2.2; y += 1) Fx.ring(w, Fx.dust(0xB08850, 1.3f), p.getPos().add(0, y, 0), 0.8);
+                    if (age < 13) {
+                        push(p, new Vec3d(dir.x * 1.6, age == 3 ? 0.3 : 0.02, dir.z * 1.6));
+                        Fx.spawn(w, ParticleTypes.CLOUD, p.getPos().add(0, 0.8, 0), 4, 0.25, 0.02);
+                        Fx.burst(w, p.getPos().add(0, 1, 0), 0xFF3020, 10, 0.4);
+                        for (LivingEntity e : enemies(p, p.getPos().add(dir).add(0, 1, 0), 2)) {
+                            if (done.add(e)) {
+                                hit(p, e, 12);
+                                knock(p.getPos(), e, 1.6, 0.7);
+                                Fx.sound(p, "entity.player.attack.knockback", 1f, 0.7f);
+                            }
                         }
                         return true;
                     }
-                    Fx.spawn(w, Fx.dust(0xB08850, 2f), p.getPos().add(0, 1.5, 0), 80, 1.2, 0.3);
-                    Fx.sound(p, "item.shield.break", 1.5f, 0.7f);
-                    blast(p, p.getPos(), 4.5, 9);
+                    // 飛びきったところで拳を打ちこむ
+                    push(p, new Vec3d(dir.x * 0.3, 0, dir.z * 0.3));
+                    Vec3d fist = p.getPos().add(dir.multiply(1.6)).add(0, 1, 0);
+                    Show.punch(w, fist);
+                    for (LivingEntity e : enemies(p, fist, 2.5)) {
+                        if (done.add(e)) {
+                            hit(p, e, 12);
+                            knock(p.getPos(), e, 1.6, 0.7);
+                        }
+                    }
+                    Fx.sound(p, "entity.generic.explode", 0.8f, 1.2f);
+                    return false;
+                });
+            }
+            case 1 -> {
+                // 大きな段ボール箱を持ち上げて、目の前に叩きつける
+                Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
+                Fx.sound(p, "item.armor.equip_leather", 1.5f, 0.6f);
+                Tasks.run(age -> {
+                    if (!online(p, w)) return false;
+                    if (age < 15) return true;
+                    Vec3d at = p.getPos().add(dir.multiply(3));
+                    for (LivingEntity e : enemies(p, at.add(0, 1, 0), 3.5)) {
+                        hit(p, e, 16);
+                        knock(p.getPos(), e, 1.1, 0.8);
+                    }
+                    Fx.sound(p, "entity.generic.explode", 1f, 0.8f);
+                    Fx.sound(p, "item.shield.break", 1.5f, 0.6f);
                     return false;
                 });
             }
