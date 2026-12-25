@@ -46,6 +46,13 @@ public final class Fx {
         w.playSound(null, at.x, at.y, at.z, SoundEvent.of(Identifier.ofVanilla(id)), SoundCategory.PLAYERS, volume, pitch);
     }
 
+    /** 遠くからでも見えるように出す */
+    static void far(ServerWorld w, SimpleParticleType type, Vec3d at, int color, double size, double turn) {
+        for (ServerPlayerEntity viewer : w.getPlayers()) {
+            w.spawnParticles(viewer, type, true, at.x, at.y, at.z, 0, color, size, turn, 1.0);
+        }
+    }
+
     /** 専用パーティクルを1枚出す。size は半分の幅(ブロック)、turn は向きやコマ番号 */
     static void sprite(ServerWorld w, SimpleParticleType type, Vec3d at, int color, double size, double turn) {
         w.spawnParticles(type, at.x, at.y, at.z, 0, color, size, turn, 1.0);
