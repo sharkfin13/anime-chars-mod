@@ -267,15 +267,61 @@ public final class Show {
                 Fx.sound(p, "ui.button.click", 1f, 1.9f);
             }
             default -> {
-                for (int i = 0; i < RAINBOW.length; i++) brush(p, RAINBOW[i], 2.0 + i * 0.3, 0.25 + i * 0.05, i * 3);
-                Tasks.run(age -> {
-                    if (age % 3 == 0) splat(w, around(p.getPos(), age * 0.7, 1.5 + age * 0.09, 0.15), RAINBOW[age / 3 % 7], 0.7);
-                    if (age % 6 == 0) pcWindow(w, around(p.getPos(), age * 0.35, 2.6, 2.2), side, 0.5, 0.36);
-                    return age < 30;
-                });
-                Tasks.later(30, () -> rainbowFinale(p));
+                // 隕石は Gear.gacha が降らせる
+                for (int i = 0; i < RAINBOW.length; i++) brush(p, RAINBOW[i], 2.0 + i * 0.3, 0.25 + i * 0.05, i * 2);
             }
         }
+    }
+
+    /** ガチャの隕石。shown の色で降り始めて、途中で rank の色に変わることがある */
+    static void meteor(ServerPlayerEntity p, int rank, int shown, Vec3d land) {
+        ServerWorld w = p.getServerWorld();
+        int[] theme = {0xC8C8D8, 0x30A0FF, 0xFFC020, 0xFF50D0};
+        Vec3d start = land.add(Vec3d.fromPolar(0, p.getYaw()).multiply(9)).add(0, 15, 0);
+        Vec3d tail = start.subtract(land).normalize();
+        Fx.soundAt(w, land, "entity.firework_rocket.launch", 2f, 0.5f);
+        Tasks.run(age -> {
+            if (age < 46) {
+                double k = age / 46.0;
+                Vec3d at = start.lerp(land.add(0, 0.6, 0), k * 0.5 + k * k * 0.5);
+                int now = age < 24 ? shown : rank;
+                int color = now == 3 ? RAINBOW[age % 7] : theme[now];
+                Fx.sprite(w, Particles.GLOW, at, color, 1.5 + now * 0.35, 0);
+                Fx.sprite(w, Particles.METEOR, at, color, 0.85, age * 0.45);
+                Fx.sprite(w, Particles.GLOW, at.add(tail.multiply(0.8)), color, 1.0, 0);
+                Fx.sprite(w, Particles.SPARK, at.add(tail.multiply(1.6)).add((w.random.nextDouble() - 0.5) * 1.6, (w.random.nextDouble() - 0.5) * 1.6, (w.random.nextDouble() - 0.5) * 1.6), color, 0.45, 0);
+                if (age % 4 == 0) Fx.soundAt(w, at, "block.note_block.hat", 2f, 0.8f + age * 0.025f);
+                // 色が変わる瞬間
+                if (age == 24 && rank != shown) {
+                    Fx.sprite(w, Particles.IMPACT, at, 0xFFFFFF, 3.2, 0);
+                    Fx.sprite(w, Particles.IMPACT, at, theme[rank], 4.2, 0.4);
+                    Fx.soundAt(w, at, "block.amethyst_block.chime", 3f, 0.8f);
+                    Fx.soundAt(w, at, "entity.player.levelup", 2f, 1.8f);
+                }
+                return true;
+            }
+            int color = theme[rank];
+            Fx.sprite(w, Particles.RING, land.add(0, 0.12, 0), color, 3.5 + rank * 1.5, 0);
+            Fx.sprite(w, Particles.RING, land.add(0, 0.16, 0), 0xFFFFFF, 3, 0);
+            Fx.sprite(w, Particles.IMPACT, land.add(0, 0.9, 0), color, 2.0 + rank * 0.6, 0.3);
+            Fx.spawn(w, ParticleTypes.EXPLOSION, land.add(0, 0.5, 0), 3, 0.5, 0);
+            Fx.spawn(w, ParticleTypes.CLOUD, land.add(0, 0.2, 0), 30, 0.6, 0.12);
+            Fx.soundAt(w, land, "entity.generic.explode", 1.2f, 0.9f);
+            if (rank >= 2) Fx.soundAt(w, land, "ui.toast.challenge_complete", 1f, 1f);
+            if (rank == 3) rainbowFinale(p);
+            return false;
+        });
+        // 落ちた場所に立つ光の柱
+        Tasks.run(age -> {
+            if (age < 46) return true;
+            if (age % 5 == 0) {
+                for (double y = 0.3; y < 3 + rank * 1.6; y += 0.55) {
+                    Fx.sprite(w, Particles.GLOW, land.add(0, y, 0), theme[rank], 0.5 + rank * 0.08, 0);
+                }
+                Fx.sprite(w, Particles.SPARK, around(land, age * 0.7, 1.0, 0.6 + (age % 10) * 0.12), 0xFFFFFF, 0.4, 0);
+            }
+            return age < 76;
+        });
     }
 
     // ───────── ハム: オーラ ─────────

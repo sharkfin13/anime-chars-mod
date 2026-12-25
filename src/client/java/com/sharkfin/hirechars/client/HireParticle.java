@@ -16,7 +16,7 @@ import net.minecraft.particle.SimpleParticleType;
  */
 final class HireParticle extends SpriteBillboardParticle {
     enum Kind {
-        INK(14), DROP(16), DAB(12), CURSOR(3), WINDOW(3), GEAR(4), GEAR_FLAT(4), BIT(14), CLEAR(32), GLOW(9), SPARK(10), AURA(11), RING(10), SLASH(6), IMPACT(6);
+        INK(14), DROP(16), DAB(12), CURSOR(3), WINDOW(3), GEAR(4), GEAR_FLAT(4), BIT(14), CLEAR(32), GLOW(9), SPARK(10), AURA(11), RING(10), SLASH(6), IMPACT(6), METEOR(2);
 
         final int life;
 
@@ -42,7 +42,7 @@ final class HireParticle extends SpriteBillboardParticle {
         this.velocityZ = 0;
         this.collidesWithWorld = false;
         setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f);
-        boolean rotates = kind == Kind.GEAR || kind == Kind.GEAR_FLAT || kind == Kind.DAB || kind == Kind.INK || kind == Kind.SLASH || kind == Kind.IMPACT;
+        boolean rotates = kind == Kind.GEAR || kind == Kind.GEAR_FLAT || kind == Kind.DAB || kind == Kind.INK || kind == Kind.SLASH || kind == Kind.IMPACT || kind == Kind.METEOR;
         this.angle = rotates ? turn : 0;
         this.prevAngle = this.angle;
         this.spin = kind == Kind.GEAR || kind == Kind.GEAR_FLAT ? (turn < 0 ? -0.18f : 0.18f) : 0;
@@ -130,6 +130,7 @@ final class HireParticle extends SpriteBillboardParticle {
         add(Particles.RING, Kind.RING);
         add(Particles.SLASH, Kind.SLASH);
         add(Particles.IMPACT, Kind.IMPACT);
+        add(Particles.METEOR, Kind.METEOR);
     }
 
     private static void add(SimpleParticleType type, Kind kind) {

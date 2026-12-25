@@ -211,13 +211,32 @@ def impact(frame):
     return small(im)
 
 
+def meteor():
+    """ごつごつした隕石"""
+    random.seed(5)
+    im, d = canvas()
+    pts = []
+    for i in range(14):
+        a = i / 14 * math.tau
+        r = 205 + random.uniform(-35, 30)
+        pts.append((256 + math.cos(a) * r, 256 + math.sin(a) * r))
+    d.polygon(pts, fill=(225, 225, 225, 255))
+    d.polygon([(256, 256)] + pts[1:7], fill=(160, 160, 160, 255))
+    d.polygon([(256, 256)] + pts[8:13], fill=W)
+    for x, y, r in [(200, 190, 34), (330, 280, 46), (230, 350, 26), (310, 160, 20)]:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(130, 130, 130, 255))
+        d.ellipse([x - r + 8, y - r + 8, x + r, y + r], fill=(180, 180, 180, 255))
+    d.line(pts + [pts[0]], fill=(70, 70, 70, 255), width=14, joint='curve')
+    return small(im)
+
+
 def make(root):
     os.makedirs(root + '/textures/particle', exist_ok=True)
     os.makedirs(root + '/particles', exist_ok=True)
     sets = {'ink': [ink()], 'drop': [drop()], 'dab': [dab()], 'cursor': [cursor()], 'window': [window()], 'gear': [gear()],
             'gear_flat': [gear()], 'bit': [pixels(r) for r in BITS], 'clear': [clear()], 'glow': [glow()], 'spark': [spark()],
             'aura': [aura(i) for i in range(4)],
-            'ring': [ring()], 'slash': [slash(i) for i in range(3)], 'impact': [impact(i) for i in range(3)]}
+            'ring': [ring()], 'slash': [slash(i) for i in range(3)], 'impact': [impact(i) for i in range(3)], 'meteor': [meteor()]}
     for name, frames in sets.items():
         ids = []
         for i, im in enumerate(frames):
