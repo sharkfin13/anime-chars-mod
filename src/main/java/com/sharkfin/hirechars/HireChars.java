@@ -210,6 +210,7 @@ public class HireChars implements ModInitializer {
             return;
         }
         Show.cast(p, c, 0);
+        Show.anim(p, c, code == 0 ? 20 : code == 1 ? 21 : 22);
         if (finisher) {
             Skills.finisher(p);
             COMBOS.remove(p.getUuid());

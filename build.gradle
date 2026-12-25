@@ -16,11 +16,18 @@ loom {
     }
 }
 
+repositories {
+    maven { url = 'https://maven.kosmx.dev/' }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // 動きのライブラリ(jarに同梱するので別に入れなくていい)
+    include modImplementation("dev.kosmx.player-anim:player-animation-lib-fabric:2.0.4+1.21.1")
+    include modImplementation("io.github.kosmx.bendy-lib:bendy-lib-fabric:5.1")
 }
 
 processResources {

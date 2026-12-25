@@ -558,6 +558,7 @@ public final class Skills {
                 knock(p.getPos(), e, 1.4, 0.6);
             }
             Show.comboBurst(p);
+            Show.anim(p, Chara.HAISE, 23);
             p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("FINISH!").withColor(0x30F0FF)));
             Fx.sound(p, "entity.generic.explode", 1f, 1.5f);
         });
