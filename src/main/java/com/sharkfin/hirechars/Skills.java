@@ -1,5 +1,8 @@
 package com.sharkfin.hirechars;
 
+import net.minecraft.entity.damage.DamageTypes;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.component.DataComponentTypes;
@@ -495,20 +498,35 @@ public final class Skills {
         });
     }
 
-    /** 爆裂ジャンプ: 地面を蹴り割って、高く遠くへ飛ぶ */
+    /** 全開ジャンプで滑空している人 */
+    private static final Set<UUID> GLIDERS = new HashSet<>();
+
+    static {
+        // エリトラを着ていなくても、エリトラと同じ飛び方を続けられるようにする
+        EntityElytraEvents.CUSTOM.register((entity, tick) -> GLIDERS.contains(entity.getUuid()));
+        // 滑空中に壁へぶつかってもダメージを受けない
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(source.isOf(DamageTypes.FLY_INTO_WALL) && GLIDERS.contains(entity.getUuid())));
+    }
+
+    /** 爆裂ジャンプ: 地面を蹴り割って、高く遠くへ飛ぶ。オーラ全開中は空を滑空する */
     private static void leap(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        // オーラ全開中は、もっと高く遠くへ飛んで、着地で周りを吹っ飛ばす
         boolean rage = raging(p);
         Vec3d dir = Vec3d.fromPolar(0, p.getYaw());
+        // 0 = まだ飛んでいる途中, 1 = 滑空をやめた
+        boolean[] stopped = {false};
         Tasks.run(age -> {
-            if (!online(p, w)) return false;
+            if (!online(p, w)) {
+                GLIDERS.remove(p.getUuid());
+                return false;
+            }
             p.fallDistance = 0;
             // 3tick しゃがんでから蹴る
             if (age < 3) return true;
             if (age == 3) {
-                double forward = rage ? 2.6 : 1.8;
-                push(p, new Vec3d(dir.x * forward, rage ? 1.9 : 1.5, dir.z * forward));
+                double forward = rage ? 2.0 : 3.2;
+                push(p, new Vec3d(dir.x * forward, rage ? 1.9 : 1.7, dir.z * forward));
                 Show.leapKick(w, p.getPos(), rage);
                 for (LivingEntity e : enemies(p, p.getPos(), rage ? 5 : 3.5)) {
                     hit(p, e, rage ? 14 : 6);
@@ -517,14 +535,44 @@ public final class Skills {
                 return true;
             }
             if (age < 14) Show.trail(w, p.getPos().add(0, 0.5, 0));
-            if (age < 8 || (age < 160 && !p.isOnGround() && !p.isTouchingWater())) return true;
+            boolean grounded = p.isOnGround() || p.isTouchingWater();
+            if (rage && !stopped[0]) {
+                if (age == 9 && !grounded) {
+                    GLIDERS.add(p.getUuid());
+                    p.startFallFlying();
+                    Show.anim(p, Chara.HAM, 27);
+                    Fx.sound(p, "entity.ender_dragon.flap", 1.4f, 0.8f);
+                }
+                if (age > 9) {
+                    // 最初の2秒は見ている方へ加速する。あとはエリトラと同じで向きで操る
+                    if (age <= 50 && age % 10 == 0) {
+                        Vec3d look = p.getRotationVector();
+                        push(p, look.multiply(1.9));
+                        Show.rageStep(w, p.getPos());
+                        Fx.sound(p, "entity.firework_rocket.launch", 1f, 0.7f);
+                    }
+                    Show.trail(w, p.getPos());
+                    // しゃがむと急降下。8秒たっても終わる
+                    if (!grounded && (age > 170 || (age > 20 && p.isSneaking()))) {
+                        stopped[0] = true;
+                        GLIDERS.remove(p.getUuid());
+                        p.stopFallFlying();
+                        push(p, new Vec3d(0, -2.0, 0));
+                    }
+                }
+            }
+            if (age < 8 || (age < 600 && !grounded)) return true;
+            GLIDERS.remove(p.getUuid());
+            if (rage) p.stopFallFlying();
             Show.anim(p, Chara.HAM, 26);
             Show.leapLand(w, p.getPos(), rage);
             if (rage) {
+                Show.throwLand(w, p.getPos());
                 Show.rageBurst(w, p.getPos().add(0, 1, 0));
-                for (LivingEntity e : enemies(p, p.getPos(), 7)) {
-                    hit(p, e, 20);
-                    smash(p.getPos(), e, 3.4, 1.0);
+                Fx.sound(p, "entity.generic.explode", 2f, 0.6f);
+                for (LivingEntity e : enemies(p, p.getPos(), 9)) {
+                    hit(p, e, 24);
+                    smash(p.getPos(), e, 3.6, 1.1);
                 }
             }
             return false;
