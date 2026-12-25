@@ -171,6 +171,26 @@ EASE = {'io':'INOUTSINE','out':'OUTCUBIC','in':'INCUBIC','back':'OUTBACK','exp':
 ARMS = {'ra':'rightArm','la':'leftArm','rl':'rightLeg','ll':'leftLeg'}
 BEND = {'ra':('re',-1), 'la':('le',-1), 'rl':('rk',1), 'll':('lk',1)}
 
+# ハム全開タックル: アッパーで打ち上げ → 回転しながら上昇 → 両腕を振りかぶる → 叩き落とす → 着地
+M[24] = [K(0),
+    K(2,'exp', ra=(-178,0,8), re=0, la=(35,0,-30), le=95, tb=-18, h=(-35,0), rl=(-80,0,8), rk=110, ll=(20,0,-6), lk=10, y=.2),
+    K(8,'out', ra=(-180,0,18), re=5, la=(10,0,-95), le=20, tb=-10, h=(-25,0), rl=(-40,0,10), rk=70, ll=(15,0,-8), lk=30, y=.2, sp=360),
+    K(12,'back', ra=(-215,0,-14), re=35, la=(-215,0,14), le=35, tb=-42, h=(-15,0), rl=(40,0,12), rk=95, ll=(25,0,-12), lk=105, y=.3, sp=360),
+    K(14,'exp', ra=(-38,-10,6), re=0, la=(-38,10,-6), le=0, tb=72, h=(-40,0), rl=(-65,0,12), rk=45, ll=(35,0,-10), lk=70, y=.1, sp=360),
+    K(18,'exp', ra=(-30,-6,22), re=0, la=(-30,6,-22), le=0, tb=58, h=(-42,0), rl=(-72,0,18), rk=105, ll=(38,0,-14), lk=100, y=-.6, sp=360),
+    K(25,'io', ra=(-28,-6,24), re=0, la=(-28,6,-24), le=0, tb=55, h=(-40,0), rl=(-72,0,18), rk=105, ll=(38,0,-14), lk=100, y=-.6, sp=360),
+    K(32,'back', ra=(-175,0,20), re=10, la=(8,0,-40), le=100, tb=-12, h=(-20,0), rl=(-10,0,16), ll=(10,0,-16), y=0, sp=360)]
+# ハム全開ぶん投げ: つかむ → 3回ぶん回す → 投げる → 手をかざして見送る
+M[25] = [K(0),
+    K(4,'out', ra=(-82,-16,0), re=10, la=(-82,16,0), le=10, tb=35, h=(-25,0), rl=(-45,0,16), rk=55, ll=(35,0,-16), lk=30, y=-.3, sp=0),
+    K(10,'lin', ra=(-92,-14,0), re=0, la=(-92,14,0), le=0, tb=-12, h=(-10,0), rl=(-20,0,24), rk=35, ll=(10,0,-24), lk=35, y=-.25, sp=360),
+    K(16,'lin', ra=(-100,-14,0), re=0, la=(-100,14,0), le=0, tb=-18, h=(-12,0), rl=(20,0,24), rk=35, ll=(-30,0,-24), lk=35, y=-.25, sp=720),
+    K(22,'lin', ra=(-112,-14,0), re=0, la=(-112,14,0), le=0, tb=-22, h=(-15,0), rl=(-20,0,24), rk=35, ll=(10,0,-24), lk=35, y=-.2, sp=1080),
+    K(24,'exp', ra=(-150,0,10), re=0, la=(-150,0,-10), le=0, tb=48, h=(-35,0), rl=(-60,0,10), rk=45, ll=(45,0,-10), lk=30, y=-.25, sp=1080),
+    K(30,'io', ra=(-140,0,14), re=10, la=(-30,0,-30), le=20, tb=30, h=(-30,0), rl=(-55,0,10), rk=45, ll=(40,0,-10), lk=30, y=-.2, sp=1080),
+    K(36,'back', ra=(-150,-42,0), re=105, la=(5,0,-42), le=100, tb=-12, h=(-28,0), rl=(-18,0,10), rk=20, ll=(8,0,-10), y=0, sp=1080),
+    K(46,'io', ra=(-150,-42,0), re=105, la=(5,0,-42), le=100, tb=-12, h=(-28,0), rl=(-18,0,10), rk=20, ll=(8,0,-10), y=0, sp=1080)]
+
 def channels(frames):
     """部位の値を [tick, ease, 値(ラジアン)] の列にする"""
     used = set().union(*[f[2].keys() for f in frames])
@@ -190,7 +210,19 @@ def channels(frames):
         if 'sp' in used: put('body.yaw', t, e, math.radians(p.get('sp', 0)))
     return ch
 
-ALL = [(M[i][-1][0], channels(M[i])) for i in range(24)]
+ALL = [(M[i][-1][0], channels(M[i])) for i in range(26)]
+
+HEAD = ['package com.sharkfin.hirechars.client;', '',
+        'import dev.kosmx.playerAnim.core.data.KeyframeAnimation;']
+SPLIT = 12
+
+def method(i):
+    end, ch = ALL[i]
+    out = ['', '    static void a%d(KeyframeAnimation.AnimationBuilder b) {' % i,
+           '        b.endTick = %d;' % end, '        b.stopTick = %d;' % (end + 4)]
+    for name, keys in ch.items():
+        out += ['        Anims.k(b.%s, "%s");' % (name, ' '.join('%d,%s,%g' % (t, e, v) for t, e, v in keys))]
+    return out + ['    }']
 
 def java():
     out = ['package com.sharkfin.hirechars.client;', '',
@@ -201,15 +233,10 @@ def java():
            '    static KeyframeAnimation build(int id) {',
            '        KeyframeAnimation.AnimationBuilder b = new KeyframeAnimation.AnimationBuilder(AnimationFormat.JSON_EMOTECRAFT);',
            '        switch (id) {']
-    out += ['            case %d -> a%d(b);' % (i, i) for i in range(24)]
+    out += ['            case %d -> %sa%d(b);' % (i, 'Anims2.' if i >= SPLIT else '', i) for i in range(len(ALL))]
     out += ['            default -> {', '                return null;', '            }', '        }', '        return b.build();', '    }']
-    for i, (end, ch) in enumerate(ALL):
-        out += ['', '    private static void a%d(KeyframeAnimation.AnimationBuilder b) {' % i,
-                '        b.endTick = %d;' % end, '        b.stopTick = %d;' % (end + 4)]
-        for name, keys in ch.items():
-            out += ['        k(b.%s, "%s");' % (name, ' '.join('%d,%s,%g' % (t, e, v) for t, e, v in keys))]
-        out += ['    }']
-    out += ['', '    private static void k(KeyframeAnimation.StateCollection.State state, String keys) {',
+    for i in range(SPLIT): out += method(i)
+    out += ['', '    static void k(KeyframeAnimation.StateCollection.State state, String keys) {',
             '        for (String key : keys.split(" ")) {', '            String[] v = key.split(",");',
             '            state.addKeyFrame(Integer.parseInt(v[0]), Float.parseFloat(v[2]), ease(v[1]));', '        }', '    }', '',
             '    private static Ease ease(String name) {', '        return switch (name) {']
@@ -217,6 +244,13 @@ def java():
     out += ['            default -> Ease.LINEAR;', '        };', '    }', '}', '']
     return '\n'.join(out)
 
+def java2():
+    out = HEAD + ['', '/** tools/anim.py から作成。直接は編集しない (Anims の続き) */', 'final class Anims2 {']
+    for i in range(SPLIT, len(ALL)): out += method(i)
+    return '\n'.join(out + ['}', ''])
+
 if __name__ == '__main__':
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-    open(root + '/src/client/java/com/sharkfin/hirechars/client/Anims.java', 'w').write(java())
+    base = root + '/src/client/java/com/sharkfin/hirechars/client/'
+    open(base + 'Anims.java', 'w').write(java())
+    open(base + 'Anims2.java', 'w').write(java2())
