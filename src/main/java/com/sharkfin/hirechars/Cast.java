@@ -32,7 +32,10 @@ final class Cast {
             case GIN -> gin(p, c, slot);
             case HAISE -> {
                 Vec3d target = Skills.targetPos(p, 18);
-                Shows.play(p, c, "4_" + slot, Shows.opt().target(target));
+                // 奥義は本人も斬りこむので、演出に合わせて動かす
+                Shows.Opt o = Shows.opt().target(target);
+                if (slot == 3) o.move(null);
+                Shows.play(p, c, "4_" + slot, o);
             }
         }
         if (slot == 3) {

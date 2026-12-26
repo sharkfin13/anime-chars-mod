@@ -88,7 +88,7 @@ const HAI=[
    if(t===89)hacked.yaw=0;
    return t<108})}},
 {me:4,solo:true,cutin:true,name:'完全攻略',len:7.6,zoom:1.9,cam:[0,2.8,3.6],foes:[[-2.4,6.4],[-.8,8],[.9,6.6],[2.5,8.2]],
- run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let grid=0,hp=[0,0,0,0],show=false,sword=null,clear=0,coins=[];
+ run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let grid=0,hp=[0,0,0,0],show=false,sword=null,clear=0,coins=[],from=null,to=null;
   D.props=()=>{const t=D.t;
    if(grid>0){const Z0=6.8;for(let i=-6;i<=6;i+=2){quad([vec3(i-.04,.03,Z0-6*grid),vec3(i+.04,.03,Z0-6*grid),vec3(i+.04,.03,Z0+6*grid),vec3(i-.04,.03,Z0+6*grid)],'#c070ff',.9);quad([vec3(-6*grid,.03,Z0+i-.04),vec3(6*grid,.03,Z0+i-.04),vec3(6*grid,.03,Z0+i+.04),vec3(-6*grid,.03,Z0+i+.04)],'#30f0ff',.9)}
     for(const x of[-6,6])for(const z of[1,12.6])for(let y=0;y<6*grid;y++)dbox(vec3(x,y*.6+.3,z),7,7,7,y%2?'#c070ff':'#30f0ff')}
@@ -103,16 +103,22 @@ const HAI=[
    if(t>=24)grid=t<132?Math.min(1,(t-23)/10):Math.max(0,grid-.07);
    if(t>=28&&t<36){const i=(t-28)/2|0;show=true;hp[i]=Math.min(1,((t-28)%2+1)/2);if(t%2===0){hhit(foes[i].pos.add(0,2.5,0),PU,1.2)}}
    if(t===36){hp=[1,1,1,1];mePose('s_type');D.cmd=['> target: ALL','> ATK x3']}
-   // 連続斬り
-   if(t>=44&&t<92&&(t-44)%4===0){const n=(t-44)/4,i=n%4,f=foes[i],from=me.pos.add(0,1,0),side=n%2?1.2:-1.2;me.pos=vec3(f.pos.x+side,0,f.pos.z-.6);me.yaw=yawTo(me.pos,f.pos);mePose(['s_swipe','s_kick','s_spin','s_upper'][i]);
-     const p=f.pos.add(0,1,0);hstreak(from,me.pos.add(0,1,0),PU,30);D.streaks.push({a:p.add(-1.4,n%3-1,0),b:p.add(1.4,1-n%3,0),col:n%2?CY:PU,w:30,age:0});hhit(p,n%2?CY:PU,2.6);pbits(p,PU,14,1);hp[i]=Math.max(.06,hp[i]-.32);f.fxAt=-1;hitFoe(f,me.pos,.02,.12);shake=Math.max(shake,.8);D.lines=.4}
+   // 連続斬り: 敵の横へすべりこんで、止まって一発ずつ (6発)
+   if(t>=44&&t<92){const n=(t-44)/8|0,ph=(t-44)%8,i=n%4,f=foes[i],side=n%2?1.2:-1.2;
+     if(ph===0){from=me.pos;to=vec3(f.pos.x+side,0,f.pos.z-.9)}
+     if(ph<=2){const prev=me.pos;me.pos=lerpV(from,to,[.5,.85,1][ph]);hstreak(prev.add(0,1,0),me.pos.add(0,1,0),PU,30);me.yaw=yawTo(me.pos,f.pos)}
+     if(ph===1)mePose(['s_swipe','s_kick','s_spin','s_upper','s_swipe','s_kick'][n]);
+     if(ph===4){const p=f.pos.add(0,1,0);D.streaks.push({a:p.add(-1.4,n%3-1,0),b:p.add(1.4,1-n%3,0),col:n%2?CY:PU,w:30,age:0});hhit(p,n%2?CY:PU,2.8);pbits(p,PU,16,1);hp[i]=Math.max(.06,hp[i]-.36);f.fxAt=-1;hitFoe(f,me.pos,.02,.12);shake=Math.max(shake,.9)}
+     D.lines=.4}
    foes.forEach(f=>{if(t>=44&&t<116){f.vel=vec3(f.vel.x*.3,f.vel.y,f.vel.z*.3)}});
    // 空からの大剣
-   if(t===94){me.pos=vec3(0,0,1.4);me.yaw=0;mePose('s_enter');D.lines=0;pbits(me.pos.add(0,1,0),PU,16,1)}
+   if(t===93){from=me.pos;D.lines=0;pbits(me.pos.add(0,1,0),PU,16,1)}
+   if(t>=93&&t<=96){const prev=me.pos;me.pos=lerpV(from,vec3(0,0,1.4),(t-92)/4);me.yaw=0;hstreak(prev.add(0,1,0),me.pos.add(0,1,0),PU,30)}
+   if(t===97)mePose('s_enter');
    if(t>=98&&t<=116){const k=Math.min(1,Math.max(0,(t-110)/5));sword={p:vec3(0,9.5-k*k*7,7.4),s:.12+Math.min(1,(t-98)/9)*.34};D.lines=k;if(k)hstreak(vec3(0,12,7.4),sword.p,CY,150);else if(t%2===0){const g=t*1.3;spawn(0,dust(CY,1.4),sword.p.add(Math.cos(g)*3,Math.sin(g)*3,0),1,.05,0)}}
    if(t===116){D.lines=0;D.flash=1;shake=2.8;mePose('s_final');const c=vec3(0,.8,7.4);boomAt(c,9,PU);hhit(c,0xFFFFFF,10);ringAt(c,CY,12);ringAt(c,PU,8);hdust(vec3(0,0,7.4),40,1.6);hp=[0,0,0,0];foes.forEach(f=>{f.fxAt=-1;hitFoe(f,c,.5,.8)})}
    if(t===126){sword=null;D.flash=.6;shake=1.6;foes.forEach((f,i)=>{const p=f.pos.add(0,1,0);pbits(p,i%2?CY:PU,30,1.8);for(let k=0;k<7;k++){const g=k*.9+i;coins.push({p,g,v:vec3(Math.cos(g)*.09,.2+(k%3)*.07,Math.sin(g)*.09)})}f.gone=true});show=false}
-   if(t===132){mePose('s_cool');me.yaw=180;D.cmd.push('STAGE CLEAR')}
+   if(t===132){mePose('s_cool');D.cmd.push('STAGE CLEAR')}
    if(t>=132){clear=Math.min(1,(t-131)/4);if(t%5===0){const g=t;pbits(vec3(Math.sin(g)*3,3+Math.cos(g),6),[PU,CY,MG,0xFFD030][t/5%4],14,1.2)}}
    return t<162})}}];
 // 画面のグリッチ (バグ用)

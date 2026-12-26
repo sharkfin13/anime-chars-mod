@@ -11,6 +11,7 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleType;
@@ -84,6 +85,7 @@ public final class ShowPlayer {
             else {
                 emit(p);
                 drive(client, p);
+                face(client, p);
             }
         }
     }
@@ -103,6 +105,22 @@ public final class ShowPlayer {
             if (v.length() > 3) v = v.normalize().multiply(3);
         }
         client.player.setVelocity(v);
+    }
+
+    /** 移動する演出では、体の向きも演出に合わせる (カメラは回さない) */
+    private static void face(MinecraftClient client, Playing p) {
+        if (!p.msg.drive() || !(client.world.getEntityById(p.msg.entity()) instanceof LivingEntity e)) return;
+        float yaw = p.msg.yaw() + frame(p).yaw;
+        e.bodyYaw = yaw;
+        e.headYaw = yaw;
+    }
+
+    /** 残像だけを見せる演出の間は、本人を装備や持ち物ごと描かない */
+    public static boolean hides(int entity) {
+        for (Playing p : ACTIVE) {
+            if (p.msg.entity() == entity && frame(p).alpha < 0.5f) return true;
+        }
+        return false;
     }
 
     private static ShowData.Frame frame(Playing p) {
