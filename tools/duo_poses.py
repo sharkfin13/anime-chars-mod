@@ -89,4 +89,9 @@ def make(anim):
     P['gn_open']=[K(0),K(6,'back',**open_),K(60,'lin',**open_)]
     # 決めポーズの代わりに、ふつうの立ち姿に戻す
     P['stand']=[K(0),K(4,'out')]
+    # ── ハムのぶん投げ(通常): 回している間はつかんだ姿勢、最後に一回だけ投げる ──
+    hold=dict(ra=(-92,-10,0),re=8,la=(-92,10,0),le=8,tb=-16,h=(-6,0),rl=(-8,0,18),rk=28,ll=(8,0,-18),lk=28,y=-.2)
+    toss=dict(ra=(-74,-6,8),re=0,la=(-74,6,-8),le=0,tb=34,h=(-18,0),rl=(-42,0,12),rk=48,ll=(32,0,-12),lk=16,y=-.22)
+    P['h_swing']=[K(0),K(6,'out',**hold),K(60,'lin',**hold)]
+    P['h_toss']=[K(0,**hold),K(3,'exp',**toss),K(16,'lin',**toss),K(26,'io')]
     return {k:(v[-1][0],anim.channels(v)) for k,v in P.items()}
