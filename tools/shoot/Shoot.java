@@ -115,6 +115,11 @@ public class Shoot implements ClientModInitializer {
         }
         if (age == 56 && chara == 0 && slot == 2) ClientPlayNetworking.send(new Net.Cast(2));
         int t = age - 40;
+        // 動きの確認: 本人の位置を記録
+        if (t > 0 && t <= length && t % 4 == 0 && (chara == 2 && slot == 1 || chara == 3 && slot < 2 || chara == 4 && slot == 3)) {
+            System.out.printf("[shoot] pos %d_%d t=%d %.1f %.1f %.1f %s%n", chara, slot, t, client.player.getX() - 0.5,
+                    client.player.getY() + 60, client.player.getZ() - 0.5, client.options.getPerspective());
+        }
         if (t > 0 && t <= length && t % Math.max(1, length / SHOTS) == 0) {
             ScreenshotRecorder.saveScreenshot(client.runDirectory,
                     String.format("%d_%d_%03d.png", chara, slot, t), client.getFramebuffer(), text -> {
