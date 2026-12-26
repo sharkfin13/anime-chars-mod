@@ -58,6 +58,7 @@ public final class ShowPlayer {
         playing.data = ShowData.get(msg.name());
         ACTIVE.add(playing);
         emit(playing);
+        drive(MinecraftClient.getInstance(), playing);
     }
 
     static void clear() {
@@ -80,8 +81,28 @@ public final class ShowPlayer {
             Playing p = ACTIVE.get(i);
             p.age++;
             if (p.msg.from() + p.age >= p.msg.to()) ACTIVE.remove(i);
-            else emit(p);
+            else {
+                emit(p);
+                drive(client, p);
+            }
         }
+    }
+
+    /** 自分の演出なら、次のコマの位置へ向かう速度を毎tick入れる。いちばん新しい演出だけが動かす */
+    private static void drive(MinecraftClient client, Playing p) {
+        if (!p.msg.drive() || client.player == null || p.msg.entity() != client.player.getId()) return;
+        for (int i = ACTIVE.indexOf(p) + 1; i < ACTIVE.size(); i++) {
+            Net.Play other = ACTIVE.get(i).msg;
+            if (other.drive() && other.entity() == p.msg.entity()) return;
+        }
+        int next = p.msg.from() + p.age + 1;
+        Vec3d v = Vec3d.ZERO;
+        if (next < p.msg.to() && next < p.data.frames.length) {
+            ShowData.Frame f = p.data.frames[next];
+            v = at(p, new Vec3d(p.msg.x(), p.msg.y(), p.msg.z()), f.mx, f.my, f.mz).subtract(client.player.getPos());
+            if (v.length() > 3) v = v.normalize().multiply(3);
+        }
+        client.player.setVelocity(v);
     }
 
     private static ShowData.Frame frame(Playing p) {

@@ -69,6 +69,7 @@ final class Anims {
             case 57 -> Anims3.a57(b);
             case 58 -> Anims3.a58(b);
             case 59 -> Anims3.a59(b);
+            case 60 -> Anims3.a60(b);
             default -> {
                 return null;
             }

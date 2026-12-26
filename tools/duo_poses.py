@@ -87,4 +87,6 @@ def make(anim):
     P['gn_cast']=[K(0),K(4,'out',ra=(-90,-60,0),re=60,la=(10,0,-30),t=(0,32,0)),K(8,'exp',**cast),K(60,'lin',**cast)]
     open_=dict(ra=(-20,0,75),re=10,la=(-20,0,-75),le=10,tb=-10,h=(10,0),rl=(0,0,8),ll=(0,0,-8))
     P['gn_open']=[K(0),K(6,'back',**open_),K(60,'lin',**open_)]
+    # 決めポーズの代わりに、ふつうの立ち姿に戻す
+    P['stand']=[K(0),K(4,'out')]
     return {k:(v[-1][0],anim.channels(v)) for k,v in P.items()}
