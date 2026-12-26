@@ -6,8 +6,6 @@ import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.tag.EntityTypeTags;
@@ -680,6 +678,15 @@ public final class Skills {
 
     // ───────── ギン(残像のトリックスター) ─────────
 
+    /** 分身の姿を近くの人に知らせる */
+    static void ghostLook(ServerWorld w, ArmorStandEntity stand, ServerPlayerEntity owner, int pose) {
+        for (ServerPlayerEntity other : w.getPlayers()) {
+            if (other.squaredDistanceTo(stand) < 64 * 64) {
+                ServerPlayNetworking.send(other, new Net.Ghost(stand.getId(), owner.getUuid(), pose));
+            }
+        }
+    }
+
     static void keepDecoy(ArmorStandEntity stand) {
         DECOYS.add(stand);
     }
@@ -705,15 +712,14 @@ public final class Skills {
         stand.setNoGravity(true);
         stand.setInvulnerable(true);
         stand.addCommandTag(DECOY_TAG);
-        ItemStack head = new ItemStack(Items.PLAYER_HEAD);
-        head.set(DataComponentTypes.PROFILE, new ProfileComponent(p.getGameProfile()));
-        stand.equipStack(EquipmentSlot.HEAD, head);
-        ItemStack coat = new ItemStack(Items.LEATHER_CHESTPLATE);
-        coat.set(DataComponentTypes.DYED_COLOR, new DyedColorComponent(0x60C0E0, true));
-        stand.equipStack(EquipmentSlot.CHEST, coat);
+        // 人形は見えなくして、各自の画面で本人の姿を重ねる (敵の引きつけは人形が受け持つ)
+        stand.setInvisible(true);
         DECOYS.add(stand);
         w.spawnEntity(stand);
+        ghostLook(w, stand, p, 29);
         Tasks.run(age -> {
+            // 近づいてきた人にも見えるように、ときどき送り直す
+            if (age % 20 == 19 && !stand.isRemoved()) ghostLook(w, stand, p, 29);
             if (!stand.isRemoved() && age < ticks) {
                 Fx.burst(w, stand.getPos().add(0, 1, 0), 0x60D8FF, 2, 0.3);
                 if (age % 10 == 0 && online(p, w)) {
