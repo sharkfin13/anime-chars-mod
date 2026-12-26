@@ -104,18 +104,18 @@ public final class Shows {
         }
         Run run = new Run(data, origin, offset, yaw, anchorZ);
         int from = o.from, to = Math.min(o.to, data.frames.length);
-        Net.Play packet = new Net.Play(p.getId(), name, origin.x, origin.y, origin.z, yaw,
-                (float) offset.x, (float) offset.y, (float) offset.z, (float) anchorZ, from, to, o.follow);
-        for (ServerPlayerEntity other : w.getPlayers()) {
-            if (other.squaredDistanceTo(p) < 96 * 96) ServerPlayNetworking.send(other, packet);
-        }
-
         boolean moves = false;
         for (int i = from; i < to; i++) {
             ShowData.Frame f = data.frames[i];
             if (Math.abs(f.mx) + Math.abs(f.my) + Math.abs(f.mz) > 0.2f) moves = true;
         }
         boolean drive = o.move && moves;
+        Net.Play packet = new Net.Play(p.getId(), name, origin.x, origin.y, origin.z, yaw,
+                (float) offset.x, (float) offset.y, (float) offset.z, (float) anchorZ, from, to, o.follow, drive);
+        for (ServerPlayerEntity other : w.getPlayers()) {
+            if (other.squaredDistanceTo(p) < 96 * 96) ServerPlayNetworking.send(other, packet);
+        }
+
         UUID id = p.getUuid();
         int generation = LATEST.merge(id, 1, Integer::sum);
         int[] hits = {0};
@@ -126,14 +126,8 @@ public final class Shows {
             boolean latest = LATEST.getOrDefault(id, 0) == generation;
             if (latest) {
                 if (f.pose >= 0 && (age == 0 || !o.rage)) Show.anim(p, c, f.pose);
-                if (drive) {
-                    ShowData.Frame next = data.frames[Math.min(i + 1, to - 1)];
-                    Vec3d v = i + 1 < to ? run.at(next.mx, next.my, next.mz).subtract(p.getPos()) : Vec3d.ZERO;
-                    if (v.length() > 3) v = v.normalize().multiply(3);
-                    p.setVelocity(v);
-                    p.velocityModified = true;
-                    p.fallDistance = 0;
-                }
+                // 移動そのものは使った本人のクライアントが動かす (サーバーから速度を送るとカクつく)
+                if (drive) p.fallDistance = 0;
                 if (o.move && f.alpha < 0.5f) {
                     p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 4, 0, false, false));
                 }

@@ -242,7 +242,7 @@ public enum Gear {
         Vec3d land = landing(p);
         // 隕石は演出の中で正面 6.4 の場所に落ちるので、そこをアイテムの出る場所に合わせる
         Shows.play(p, Chara.CHAISU, "0_3_v" + rank + shown, Shows.opt().target(land).anchorZ(6.4));
-        Tasks.later(78, () -> {
+        Tasks.later(48, () -> {
             p.sendMessage(Text.literal("【" + RANKS[rank] + "】" + gear.label + " が出た!").withColor(COLORS[rank]), false);
             ItemStack give = stack.copy();
             // ガチャのアイテムは3分で消える

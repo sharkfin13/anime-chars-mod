@@ -198,7 +198,7 @@ public class HireChars implements ModInitializer {
         if (!inRoom && ready[1] > now) return;
         Vec3d center = Room.center(p, ids);
         if (!Room.select(p, ids)) return;
-        Shows.play(p, c, "0_1", Shows.opt().target(center).slice(0, 46));
+        Shows.play(p, c, "0_1", Shows.opt().target(center).slice(0, 30));
         if (!inRoom) ready[1] = now + c.cooldownSeconds[1] * 20L;
         sync(p);
     }
@@ -332,7 +332,7 @@ public class HireChars implements ModInitializer {
         // 切り取り: 切り取った相手がいれば前に出す。しゃがみ+Gはいつでも選択画面
         if (c == Chara.CHAISU && slot == 1) {
             if (!p.isSneaking() && Room.release(p)) {
-                Shows.play(p, c, "0_1", Shows.opt().slice(56, 100));
+                Shows.play(p, c, "0_1", Shows.opt().slice(31, 52));
                 return;
             }
             if (p.getWorld().getRegistryKey() == Room.KEY || ready[slot] <= now) {

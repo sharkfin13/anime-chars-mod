@@ -13,7 +13,7 @@ const GIN=[
   D.props=()=>{marks.forEach(m=>{if(m.a>0)after(m.pos,m.yaw,'gn_dash',8,m.a)});lines.forEach(l=>{const age=D.t-l.at;lray(l.a,l.b,burst>0?Math.max(0,1.3-(D.t-burst)*.11):Math.max(.22,1.7-age*.22))})};
   // ジグザグに9回、2コマごとに次の場所へ
   const path=[[-3.6,3.6],[3.4,5],[-3.2,6.2],[3.6,7.6],[-3.4,8.8],[2.8,3.8],[-1,10],[3,9.6],[0,11.2]].map(([x,z])=>vec3(x,0,z));
-  const hop=(t,i)=>{const from=me.pos,to=path[i];me.yaw=yawTo(from,to);mePose('gn_dash');
+  const hop=(t,i)=>{const from=me.pos,to=path[i];me.yaw=yawTo(from,to);
     for(let k=0;k<4;k++)marks.push({pos:lerpV(from,to,k/4),yaw:me.yaw,a:.25+k*.18});
     me.pos=to;lines.push({a:from.add(0,1.1,0),b:to.add(0,1.1,0),at:t});hstreak(from.add(0,.6,0),to.add(0,.6,0),GC,30);hstreak(from.add(0,1.6,0),to.add(0,1.6,0),GW,10);
     shards(from.add(0,1,0),6);hdust(from,8,.8);ringAt(from,GC,1.6);shake=Math.max(shake,1);D.flash=Math.max(D.flash,.18);
@@ -24,7 +24,7 @@ const GIN=[
    if(t<10){D.dark=t*.04;for(let i=0;i<3;i++){const g=i*2.1+t,r=2.6*(1-t/10);S('SPARK',vec3(Math.cos(g)*r,.8+Math.sin(g)*r*.4,.3),GC,.6)}shake=Math.max(shake,t*.04)}
    if(t===9){S('SPARK',vec3(0,1.6,0),GW,3);D.flash=.3}
    if(t>=10&&t<28){D.dark=.3;D.lines=1;if(t%2===0)hop(t,(t-10)/2)}
-   if(t===28){D.lines=0;me.yaw=0;mePose('gn_sheath');hdust(me.pos,20,1.1)}
+   if(t===28){D.lines=0;me.yaw=180;mePose('gn_sheath');hdust(me.pos,20,1.1)}
    if(t===37)mePose('gn_snap');
    if(t===41){burst=t;D.dark=0;D.flash=.9;shake=2.5;foes.forEach(f=>{const p=f.pos.add(0,1,0);lines.push({a:p.add(-1.9,-1.1,0),b:p.add(1.9,1.4,0),at:t},{a:p.add(1.8,-1,0),b:p.add(-1.8,1.3,0),at:t});hhit(p,GC,3.6);shards(p,16,1.4)});smashAll(vec3(0,0,6.5),1,1);marks.forEach((m,i)=>{if(i%3===0)shards(m.pos.add(0,1,0),6)});marks.length=0}
    if(t===54)lines.length=0;
