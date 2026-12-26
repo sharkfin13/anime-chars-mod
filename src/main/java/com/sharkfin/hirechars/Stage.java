@@ -1,19 +1,13 @@
 package com.sharkfin.hirechars;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtList;
@@ -319,23 +313,22 @@ final class Stage {
     /** 分身 (本人の頭と服を着た人形) */
     final class Clone {
         private final ArmorStandEntity stand;
+        private final Actor who;
         Vec3d pos;
 
         Clone(Actor who, Vec3d pos) {
+            this.who = who;
             this.pos = pos;
             Vec3d a = at(pos);
             stand = new ArmorStandEntity(w, a.x, a.y, a.z);
             stand.setNoGravity(true);
             stand.setInvulnerable(true);
+            stand.setInvisible(true);
+            stand.setYaw(baseYaw);
             stand.addCommandTag(Skills.DECOY_TAG);
-            ItemStack head = new ItemStack(Items.PLAYER_HEAD);
-            head.set(DataComponentTypes.PROFILE, new ProfileComponent(who.p.getGameProfile()));
-            stand.equipStack(EquipmentSlot.HEAD, head);
-            ItemStack coat = new ItemStack(Items.LEATHER_CHESTPLATE);
-            coat.set(DataComponentTypes.DYED_COLOR, new DyedColorComponent(who.c.color, true));
-            stand.equipStack(EquipmentSlot.CHEST, coat);
             Skills.keepDecoy(stand);
             w.spawnEntity(stand);
+            Skills.ghostLook(w, stand, who.p, 29);
             clones.add(this);
         }
 
@@ -344,6 +337,8 @@ final class Stage {
             Vec3d a = at(target);
             stand.refreshPositionAndAngles(a.x, a.y, a.z, baseYaw + yaw, 0);
             stand.setHeadYaw(baseYaw + yaw);
+            // 斬りぬける構え
+            Skills.ghostLook(w, stand, who.p, 31);
         }
 
         void remove() {

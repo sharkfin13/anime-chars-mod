@@ -50,6 +50,7 @@ public class HireCharsClient implements ClientModInitializer {
         BowModels.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             CommandInput.tick(client);
+            Ghosts.tick(client);
             while (switchKey.wasPressed()) {
                 if (client.player == null || chara < 0) continue;
                 // しゃがみながらだと逆回り
@@ -95,6 +96,7 @@ public class HireCharsClient implements ClientModInitializer {
             duoStart = System.currentTimeMillis();
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.DuoCam.ID, (c, context) -> DuoCamera.set(c));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Ghost.ID, (g, context) -> Ghosts.show(g));
         ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> {
             if (o.unused() == 2) CommandInput.start();
             else context.client().setScreen(new SelectScreen(o.unused() == 0));
