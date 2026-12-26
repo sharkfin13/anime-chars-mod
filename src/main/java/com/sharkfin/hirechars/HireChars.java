@@ -86,8 +86,10 @@ public class HireChars implements ModInitializer {
             sync(newPlayer);
         });
 
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DUO_SHOWN.remove(handler.getPlayer().getUuid()));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Tasks.tick();
+            if (server.getTicks() % 4 == 0) server.getPlayerManager().getPlayerList().forEach(HireChars::duoState);
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) {
                 passive(p);
                 Room.tick(p);
@@ -96,6 +98,8 @@ public class HireChars implements ModInitializer {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             Skills.removeAllDecoys();
+            Stage.clear();
+            DUO_SHOWN.clear();
             Tasks.clear();
             Clipboard.clear();
             COOLDOWNS.clear();
@@ -110,6 +114,11 @@ public class HireChars implements ModInitializer {
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity.getCommandTags().contains(Clipboard.TAG) && !Clipboard.isActive(entity)) {
+                Tasks.later(1, entity::discard);
+            }
+        });
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity.getCommandTags().contains(Stage.PROP_TAG) && !Stage.isActiveProp(entity)) {
                 Tasks.later(1, entity::discard);
             }
         });
@@ -194,6 +203,7 @@ public class HireChars implements ModInitializer {
     private static final java.util.Map<UUID, Long> COMMAND_WINDOW = new java.util.HashMap<>();
 
     private static void command(ServerPlayerEntity p, Chara c, int code) {
+        if (Stage.BUSY.contains(p.getUuid())) return;
         Long until = COMMAND_WINDOW.remove(p.getUuid());
         long now = p.server.getTicks();
         if (c != Chara.HAISE || until == null || until < now || code < 0 || code > 3 || !p.isAlive() || p.isSpectator()) return;
@@ -234,8 +244,76 @@ public class HireChars implements ModInitializer {
 
     private static final java.util.Map<UUID, Combo> COMBOS = new java.util.HashMap<>();
 
+    /** 連携奥義が出せる距離 */
+    private static final double DUO_RANGE = 2.5;
+    private static final java.util.Map<UUID, Long> DUO_SHOWN = new java.util.HashMap<>();
+
+    /** すぐそばにいる、別のキャラの仲間 */
+    private static ServerPlayerEntity partner(ServerPlayerEntity p, Chara c) {
+        if (c == null || !p.isAlive() || p.isSpectator() || Stage.BUSY.contains(p.getUuid())) return null;
+        ServerPlayerEntity best = null;
+        for (ServerPlayerEntity o : p.getServerWorld().getPlayers()) {
+            if (o == p || !o.isAlive() || o.isSpectator() || Stage.BUSY.contains(o.getUuid())) continue;
+            Chara other = charaOf(o);
+            if (other == null || Duo.of(c, other) == null || o.squaredDistanceTo(p) > DUO_RANGE * DUO_RANGE) continue;
+            if (best == null || o.squaredDistanceTo(p) < best.squaredDistanceTo(p)) best = o;
+        }
+        return best;
+    }
+
+    /** 2人の奥義が両方使えるまでの残りtick */
+    private static int duoWait(ServerPlayerEntity p, Chara c, ServerPlayerEntity o) {
+        long now = p.server.getTicks();
+        long ready = Math.max(cooldowns(p.getUuid(), c)[3], cooldowns(o.getUuid(), charaOf(o))[3]);
+        return (int) Math.max(0, ready - now);
+    }
+
+    /** 技の一覧に連携奥義を出すかどうかを画面に知らせる */
+    private static void duoState(ServerPlayerEntity p) {
+        Chara c = charaOf(p);
+        ServerPlayerEntity o = partner(p, c);
+        int id = o == null ? -1 : Duo.of(c, charaOf(o)).ordinal();
+        int wait = o == null ? 0 : duoWait(p, c, o);
+        // 変わったときだけ送る (待ち時間は画面側でも数える)
+        long key = o == null ? -1 : id * 100000L + (p.server.getTicks() + wait) / 20;
+        Long old = DUO_SHOWN.put(p.getUuid(), key);
+        if (old == null || old != key) ServerPlayNetworking.send(p, new Net.DuoState(id, wait));
+    }
+
+    private static void duo(ServerPlayerEntity p, Chara c) {
+        ServerPlayerEntity o = partner(p, c);
+        if (o == null) {
+            p.sendMessage(Text.literal("連携できる仲間が近くにいない").withColor(0xFFAA00), true);
+            return;
+        }
+        int wait = duoWait(p, c, o);
+        if (wait > 0) {
+            p.sendMessage(Text.literal("2人の奥義がそろうまで あと" + (wait + 19) / 20 + "秒").withColor(0xFFAA00), true);
+            return;
+        }
+        Chara other = charaOf(o);
+        Duo duo = Duo.of(c, other);
+        if (!DuoShow.start(duo, p, o)) {
+            p.sendMessage(Text.literal("ねらう相手がいない").withColor(0xFFAA00), true);
+            return;
+        }
+        long now = p.server.getTicks();
+        cooldowns(p.getUuid(), c)[3] = now + c.cooldownSeconds[3] * 20L;
+        cooldowns(o.getUuid(), other)[3] = now + other.cooldownSeconds[3] * 20L;
+        for (ServerPlayerEntity each : List.of(p, o)) {
+            each.sendMessage(Text.literal("≪ 連携奥義 " + duo.label + " ≫").withColor(c.color), true);
+            sync(each);
+        }
+    }
+
     private static void cast(ServerPlayerEntity p, int slot) {
         Chara c = charaOf(p);
+        // 連携奥義の演出中はほかの技を出せない
+        if (Stage.BUSY.contains(p.getUuid())) return;
+        if (slot == 4) {
+            duo(p, c);
+            return;
+        }
         // コマンド入力の結果 (100 + 入力の番号)
         if (slot >= 100) {
             command(p, c, slot - 100);

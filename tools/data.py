@@ -3,7 +3,8 @@ import json, os
 RES = 'src/main/resources'
 lang = {'itemGroup.hirechars': 'HIREキャラ', 'category.hirechars': 'HIREキャラMOD', 'key.hirechars.skill1': '能力1',
         'key.hirechars.skill2': '能力2', 'key.hirechars.skill3': '能力3', 'key.hirechars.ult': '奥義',
-        'key.hirechars.switch': 'スキル切り替え', 'key.hirechars.use': '選んだスキルを発動'}
+        'key.hirechars.switch': 'スキル切り替え', 'key.hirechars.use': '選んだスキルを発動',
+        'key.hirechars.duo': '連携奥義'}
 
 
 def write(path, obj):
