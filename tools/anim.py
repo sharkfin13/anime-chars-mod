@@ -1,3 +1,4 @@
+import sys
 """能力ごとの動き (PlayerAnimator 用)。ここから Anims.java とプレビュー用データを作る。
 ra/la=腕(pitch,yaw,roll 度) re/le=ひじの曲げ rl/ll=脚 rk/lk=ひざの曲げ
 t=胴(pitch,yaw,roll) tb=上半身の前かがみ h=頭(pitch,yaw) y=体の高さ(ブロック) sp=体の回転(度)
@@ -238,10 +239,14 @@ def channels(frames):
     return ch
 
 ALL = [(M[i][-1][0], channels(M[i])) for i in range(28)]
+# 28以降: 連携奥義の動き
+import duo_poses
+ALL += list(duo_poses.make(sys.modules[__name__]).values())
 
 HEAD = ['package com.sharkfin.hirechars.client;', '',
         'import dev.kosmx.playerAnim.core.data.KeyframeAnimation;']
 SPLIT = 12
+SPLIT2 = 28
 
 def method(i):
     end, ch = ALL[i]
@@ -260,7 +265,7 @@ def java():
            '    static KeyframeAnimation build(int id) {',
            '        KeyframeAnimation.AnimationBuilder b = new KeyframeAnimation.AnimationBuilder(AnimationFormat.JSON_EMOTECRAFT);',
            '        switch (id) {']
-    out += ['            case %d -> %sa%d(b);' % (i, 'Anims2.' if i >= SPLIT else '', i) for i in range(len(ALL))]
+    out += ['            case %d -> %sa%d(b);' % (i, 'Anims3.' if i >= SPLIT2 else 'Anims2.' if i >= SPLIT else '', i) for i in range(len(ALL))]
     out += ['            default -> {', '                return null;', '            }', '        }', '        return b.build();', '    }']
     for i in range(SPLIT): out += method(i)
     out += ['', '    static void k(KeyframeAnimation.StateCollection.State state, String keys) {',
@@ -273,7 +278,12 @@ def java():
 
 def java2():
     out = HEAD + ['', '/** tools/anim.py から作成。直接は編集しない (Anims の続き) */', 'final class Anims2 {']
-    for i in range(SPLIT, len(ALL)): out += method(i)
+    for i in range(SPLIT, SPLIT2): out += method(i)
+    return '\n'.join(out + ['}', ''])
+
+def java3():
+    out = HEAD + ['', '/** tools/anim.py から作成。直接は編集しない (連携奥義の動き) */', 'final class Anims3 {']
+    for i in range(SPLIT2, len(ALL)): out += method(i)
     return '\n'.join(out + ['}', ''])
 
 if __name__ == '__main__':
@@ -281,3 +291,4 @@ if __name__ == '__main__':
     base = root + '/src/client/java/com/sharkfin/hirechars/client/'
     open(base + 'Anims.java', 'w').write(java())
     open(base + 'Anims2.java', 'w').write(java2())
+    open(base + 'Anims3.java', 'w').write(java3())

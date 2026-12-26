@@ -37,6 +37,25 @@ final class Anims {
             case 25 -> Anims2.a25(b);
             case 26 -> Anims2.a26(b);
             case 27 -> Anims2.a27(b);
+            case 28 -> Anims3.a28(b);
+            case 29 -> Anims3.a29(b);
+            case 30 -> Anims3.a30(b);
+            case 31 -> Anims3.a31(b);
+            case 32 -> Anims3.a32(b);
+            case 33 -> Anims3.a33(b);
+            case 34 -> Anims3.a34(b);
+            case 35 -> Anims3.a35(b);
+            case 36 -> Anims3.a36(b);
+            case 37 -> Anims3.a37(b);
+            case 38 -> Anims3.a38(b);
+            case 39 -> Anims3.a39(b);
+            case 40 -> Anims3.a40(b);
+            case 41 -> Anims3.a41(b);
+            case 42 -> Anims3.a42(b);
+            case 43 -> Anims3.a43(b);
+            case 44 -> Anims3.a44(b);
+            case 45 -> Anims3.a45(b);
+            case 46 -> Anims3.a46(b);
             default -> {
                 return null;
             }
