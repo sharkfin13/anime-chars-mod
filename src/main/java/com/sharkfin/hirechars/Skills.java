@@ -680,6 +680,15 @@ public final class Skills {
 
     // ───────── ギン(残像のトリックスター) ─────────
 
+    static void keepDecoy(ArmorStandEntity stand) {
+        DECOYS.add(stand);
+    }
+
+    static void dropDecoy(ArmorStandEntity stand) {
+        DECOYS.remove(stand);
+        stand.discard();
+    }
+
     static boolean isActiveDecoy(Entity e) {
         return DECOYS.contains(e);
     }

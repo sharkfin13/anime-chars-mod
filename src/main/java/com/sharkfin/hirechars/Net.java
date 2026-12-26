@@ -99,7 +99,45 @@ public final class Net {
         }
     }
 
+    /** 近くに連携できる仲間がいる。duo = -1 ならいない。wait は使えるまでのtick */
+    public record DuoState(int duo, int waitTicks) implements CustomPayload {
+        public static final CustomPayload.Id<DuoState> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "duo_state"));
+        public static final PacketCodec<RegistryByteBuf, DuoState> CODEC = PacketCodec.tuple(
+                PacketCodecs.VAR_INT, DuoState::duo, PacketCodecs.VAR_INT, DuoState::waitTicks, DuoState::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    public record DuoCutin(int duo) implements CustomPayload {
+        public static final CustomPayload.Id<DuoCutin> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "duo_cutin"));
+        public static final PacketCodec<RegistryByteBuf, DuoCutin> CODEC = PacketCodec.tuple(PacketCodecs.VAR_INT, DuoCutin::duo, DuoCutin::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** 連携奥義中の固定カメラ。on = false で元に戻す */
+    public record DuoCam(boolean on, double x, double y, double z, float yaw, float pitch) implements CustomPayload {
+        public static final CustomPayload.Id<DuoCam> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "duo_cam"));
+        public static final PacketCodec<RegistryByteBuf, DuoCam> CODEC = PacketCodec.tuple(
+                PacketCodecs.BOOL, DuoCam::on, PacketCodecs.DOUBLE, DuoCam::x, PacketCodecs.DOUBLE, DuoCam::y,
+                PacketCodecs.DOUBLE, DuoCam::z, PacketCodecs.FLOAT, DuoCam::yaw, PacketCodecs.FLOAT, DuoCam::pitch, DuoCam::new);
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(DuoState.ID, DuoState.CODEC);
+        PayloadTypeRegistry.playS2C().register(DuoCutin.ID, DuoCutin.CODEC);
+        PayloadTypeRegistry.playS2C().register(DuoCam.ID, DuoCam.CODEC);
         PayloadTypeRegistry.playS2C().register(Hit.ID, Hit.CODEC);
         PayloadTypeRegistry.playS2C().register(Anim.ID, Anim.CODEC);
         PayloadTypeRegistry.playC2S().register(CopySelect.ID, CopySelect.CODEC);
