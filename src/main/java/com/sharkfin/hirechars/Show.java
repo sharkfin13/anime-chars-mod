@@ -919,7 +919,7 @@ public final class Show {
             }
             return age < 9;
         });
-        Fx.spawn(w, ParticleTypes.EXPLOSION_EMITTER, center, 1, 0, 0);
+        Fx.spawn(w, ParticleTypes.EXPLOSION, center, 1, 0, 0);
         Fx.sound(p, "entity.warden.sonic_boom", 0.6f, 0.8f);
     }
 
