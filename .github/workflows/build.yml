@@ -18,6 +18,8 @@ jobs:
         with:
           gradle-version: 8.8
       - run: pip install pillow && python tools/gen.py && python tools/data.py
+      - name: Bake skill shows
+        run: python tools/moves.py && node tools/bake/record.js tools/bake/moves.json && rm tools/bake/moves.json
       - name: Build
         run: |
           set -o pipefail

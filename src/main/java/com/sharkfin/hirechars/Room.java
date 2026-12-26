@@ -51,6 +51,20 @@ public final class Room {
     }
 
     /** 選択を実行する。対象がいなければ false */
+    /** 囲んだ相手の真ん中 (演出を寄せる先)。いなければ null */
+    static net.minecraft.util.math.Vec3d center(ServerPlayerEntity caster, List<Integer> ids) {
+        net.minecraft.util.math.Vec3d sum = net.minecraft.util.math.Vec3d.ZERO;
+        int n = 0;
+        for (int id : ids.stream().distinct().limit(100).toList()) {
+            Entity e = id == caster.getId() ? null : caster.getServerWorld().getEntityById(id);
+            if (e != null && e.squaredDistanceTo(caster) <= RANGE * RANGE) {
+                sum = sum.add(e.getPos());
+                n++;
+            }
+        }
+        return n == 0 ? null : sum.multiply(1.0 / n);
+    }
+
     static boolean select(ServerPlayerEntity caster, List<Integer> ids) {
         ServerWorld here = caster.getServerWorld();
         List<LivingEntity> targets = new ArrayList<>();

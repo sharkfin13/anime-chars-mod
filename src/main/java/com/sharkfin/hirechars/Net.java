@@ -135,6 +135,40 @@ public final class Net {
     }
 
     /** 分身の見た目。stand の位置に owner の姿を出して pose を再生する */
+    /** 書き出した演出を流す */
+    public record Play(int entity, String name, double x, double y, double z, float yaw,
+                       float dx, float dy, float dz, float anchorZ, int from, int to, boolean follow) implements CustomPayload {
+        public static final CustomPayload.Id<Play> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "play"));
+        public static final PacketCodec<RegistryByteBuf, Play> CODEC = PacketCodec.of(Play::write, Play::read);
+
+        private void write(RegistryByteBuf buf) {
+            buf.writeVarInt(entity);
+            buf.writeString(name);
+            buf.writeDouble(x);
+            buf.writeDouble(y);
+            buf.writeDouble(z);
+            buf.writeFloat(yaw);
+            buf.writeFloat(dx);
+            buf.writeFloat(dy);
+            buf.writeFloat(dz);
+            buf.writeFloat(anchorZ);
+            buf.writeVarInt(from);
+            buf.writeVarInt(to);
+            buf.writeBoolean(follow);
+        }
+
+        private static Play read(RegistryByteBuf buf) {
+            return new Play(buf.readVarInt(), buf.readString(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean());
+        }
+
+        @Override
+        public CustomPayload.Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public record Ghost(int stand, java.util.UUID owner, int pose) implements CustomPayload {
         public static final CustomPayload.Id<Ghost> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "ghost"));
         public static final PacketCodec<RegistryByteBuf, Ghost> CODEC = PacketCodec.tuple(
@@ -149,6 +183,7 @@ public final class Net {
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(Ghost.ID, Ghost.CODEC);
+        PayloadTypeRegistry.playS2C().register(Play.ID, Play.CODEC);
         PayloadTypeRegistry.playS2C().register(DuoState.ID, DuoState.CODEC);
         PayloadTypeRegistry.playS2C().register(DuoCutin.ID, DuoCutin.CODEC);
         PayloadTypeRegistry.playS2C().register(DuoCam.ID, DuoCam.CODEC);

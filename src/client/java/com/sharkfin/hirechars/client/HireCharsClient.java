@@ -96,6 +96,9 @@ public class HireCharsClient implements ClientModInitializer {
             duoStart = System.currentTimeMillis();
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.DuoCam.ID, (c, context) -> DuoCamera.set(c));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Play.ID, (m, context) -> ShowPlayer.play(m));
+        ShowPlayer.register();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ShowPlayer::tick);
         ClientPlayNetworking.registerGlobalReceiver(Net.Ghost.ID, (g, context) -> Ghosts.show(g));
         ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> {
             if (o.unused() == 2) CommandInput.start();
@@ -104,7 +107,6 @@ public class HireCharsClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Anim.ID, (a, context) -> {
             Poses.play(a.entity(), a.pose());
             if (a.pose() < 20 && context.player() != null && a.entity() == context.player().getId()) {
-                ScreenFx.play(a.pose());
                 // 技を出した勢いで視野が広がる
                 Juice.kick(a.pose() % 4 == 3 ? 0.22f : 0.1f);
                 if (a.pose() % 4 == 3) Juice.flash(0.8f);
@@ -123,6 +125,7 @@ public class HireCharsClient implements ClientModInitializer {
             selected = 0;
             DuoCamera.stop();
             ScreenFx.clear();
+            ShowPlayer.clear();
             Juice.clear();
             CommandInput.clear();
         });
@@ -212,6 +215,7 @@ public class HireCharsClient implements ClientModInitializer {
         }
 
         ScreenFx.render(ctx, width, height);
+        ShowPlayer.hud(ctx, width, height);
         Juice.render(ctx, width, height);
         CommandInput.render(ctx, width, height);
 
