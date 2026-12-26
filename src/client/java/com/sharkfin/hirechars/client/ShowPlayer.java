@@ -30,7 +30,7 @@ import java.util.Random;
 public final class ShowPlayer {
     private static final String[] SPRITES = {"ink", "drop", "dab", "cursor", "window", "gear", "gear_flat", "bit", "clear",
             "glow", "spark", "aura", "ring", "slash", "impact", "meteor", "box"};
-    private static final String[] VANILLA = {"flame", "large_smoke", "smoke", "poof", "explosion_emitter", "crit",
+    private static final String[] VANILLA = {"flame", "large_smoke", "smoke", "poof", "explosion", "crit",
             "electric_spark", "firework", "cloud", "end_rod", "happy_villager", "sweep_attack", "flash", "totem_of_undying",
             "enchant", "item_slime", "witch", "squid_ink", "snowflake", "angry_villager"};
 
@@ -176,7 +176,7 @@ public final class ShowPlayer {
             }
             Vec3d v = at(p, origin, a[o + 3], a[o + 4], a[o + 5]);
             float spread = a[o + 7], speed = f.speeds[o / 8];
-            for (int i = 0; i < Math.min(40, (int) a[o + 6]); i++) {
+            for (int i = 0; i < Math.min((int) a[o] == 1 ? 5 : 40, (int) a[o + 6]); i++) {
                 world.addParticle(effect, true, v.x + rnd(spread), v.y + rnd(spread), v.z + rnd(spread),
                         rnd(speed), rnd(speed), rnd(speed));
             }

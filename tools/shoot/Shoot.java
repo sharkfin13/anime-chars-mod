@@ -113,6 +113,7 @@ public class Shoot implements ClientModInitializer {
             client.setScreen(null);
             ClientPlayNetworking.send(new Net.Cast(100));
         }
+        if (age == 56 && chara == 0 && slot == 2) ClientPlayNetworking.send(new Net.Cast(2));
         int t = age - 40;
         if (t > 0 && t <= length && t % Math.max(1, length / SHOTS) == 0) {
             ScreenshotRecorder.saveScreenshot(client.runDirectory,

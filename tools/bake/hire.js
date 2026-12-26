@@ -84,19 +84,19 @@ const SOLO=[
    if(t===104)drones.length=0;
    return t<92+20})}},
 {me:2,solo:true,cutin:true,name:'機神ギアタイタン',len:7.4,zoom:1.7,cam:[0,2.5,2.4],foes:[[-3,8],[-1.4,9.6],[0,8.4],[1.6,9.8],[3.2,8.2]],
- run(){const BZ=-1.7;hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let parts=[],punch=0,charge=0,beam=false,gone=false,crouch=0;const missiles=[];
+ run(){const BX=-3.8,BZ=1.4;hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let parts=[],punch=0,charge=0,beam=false,gone=false,crouch=0;const missiles=[];
   // [x,y,z, 幅,高さ,奥行き(16分の1), 色, 合体する時刻]
   const M=[[-.75,.2,.1,13,6,19,'#3a3a46',26],[.75,.2,.1,13,6,19,'#3a3a46',26],[-.72,.95,0,10,19,10,'#8a8f9c',29],[.72,.95,0,10,19,10,'#8a8f9c',29],
    [-.72,1.0,.34,11,9,2,'#ffa030',31],[.72,1.0,.34,11,9,2,'#ffa030',31],[0,1.75,0,30,9,15,'#3a3a46',33],[0,2.45,-.1,36,15,18,'#c87820',36],[-.55,2.5,.5,11,10,3,'#ffa030',38],[.55,2.5,.5,11,10,3,'#ffa030',38],
    [0,3.02,-.2,22,4,12,'#3a3a46',40],[0,3.45,0,14,12,14,'#8a8f9c',42],[0,3.5,.46,12,3,1,'#60ffff',54],[-1.55,2.85,0,15,13,17,'#ffa030',43],[1.55,2.85,0,15,13,17,'#ffa030',43],[-1.7,2.05,0,9,17,9,'#8a8f9c',46],[1.7,2.05,0,9,17,9,'#8a8f9c',46],
    [-1.75,1.3,.1,15,13,16,'#c87820',48],[1.75,1.3,.1,15,13,16,'#c87820',48],[-.34,4.0,0,3,9,3,'#ffe060',52],[.34,4.0,0,3,9,3,'#ffe060',52]];
   D.props=()=>{if(gone)return;const t=D.t,bob=t>56?Math.sin(t*.25)*.03:0;
-   M.forEach((q,i)=>{const [x,y,z,w,h,d,col,at]=q;if(t<at-9)return;let k=Math.min(1,(t-(at-9))/9);k=k*k*k;const g=i*2.4,from=vec3(x+Math.cos(g)*6,y+3+(i%4),z+Math.sin(g)*5);
-    let p=lerpV(from,vec3(x,y+bob-(y>1.5?crouch:0),z+BZ),k);if((i===14||i===16)&&punch)p=p.add(0,.5*punch,1.6*punch);
+   M.forEach((q,i)=>{const [x,y,z,w,h,d,col,at]=q;if(t<at-9)return;let k=Math.min(1,(t-(at-9))/9);k=k*k*k;const g=i*2.4,from=vec3(x+BX+Math.cos(g)*6,y+3+(i%4),z+BZ+Math.sin(g)*5);
+    let p=lerpV(from,vec3(x+BX,y+bob-(y>1.5?crouch:0),z+BZ),k);if((i===14||i===16)&&punch)p=p.add(0,.5*punch,1.6*punch);
     if(t>=124){const e=(t-124)/10;p=p.add(Math.cos(g)*e*e*5,e*3-e*e*(2+i%3),Math.sin(g)*e*e*5)}
     dbox(p,w,h,d,col);if(k<1&&t%2)S('SPARK',p,HY,.4)});
-   if(t>=38&&t<124){const c=vec3(0,2.45-crouch+bob,.68+BZ);gear3d(c,.62+charge*.2,t*(.12+charge*.9),X,Y,charge>.5?'#ffe060':'#ffa030',.14,12);S('GLOW',c.add(0,0,.15),charge?0xFFF0A0:0xFF8020,.5+charge*1.4)}
-   if(t>=43&&t<124)for(const x of[-2.1,2.1])gear3d(vec3(x,2.85-crouch+bob,BZ),.55,t*.3*Math.sign(x),Z,Y,'#8a8f9c',.1,9);
+   if(t>=38&&t<124){const c=vec3(BX,2.45-crouch+bob,.68+BZ);gear3d(c,.62+charge*.2,t*(.12+charge*.9),X,Y,charge>.5?'#ffe060':'#ffa030',.14,12);S('GLOW',c.add(0,0,.15),charge?0xFFF0A0:0xFF8020,.5+charge*1.4)}
+   if(t>=43&&t<124)for(const x of[-2.1,2.1])gear3d(vec3(x+BX,2.85-crouch+bob,BZ),.55,t*.3*Math.sign(x),Z,Y,'#8a8f9c',.1,9);
    for(const m of missiles)if(!m.done){dbox(m.p,3,3,6,'#e8e8f0');dbox(m.p.add(0,0,-.22),4,4,2,'#ff4030')}};
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);
    // 合体は正面から見せて、攻撃で背中側に回る
@@ -104,22 +104,22 @@ const SOLO=[
    // ヒレは胸の上の操縦席に乗りこむ
    if(t===20){mePose('h_switch')}
    if(t===56)mePose('v_point');
-   if(t>=26&&t<52){D.dark=.25;if(t%3===0){shake=Math.max(shake,.45);ringAt(vec3(0,0,0),HC,3+(t%9)*.5)}}
-   if(t===55){D.dark=0;D.flash=.7;shake=1.8;ringAt(vec3(0,0,0),HC,11);ringAt(vec3(0,0,0),0xFFFFFF,7);hhit(vec3(0,3.2,.6),HY,5);hdust(vec3(0,0,0),30)}
+   if(t>=26&&t<52){D.dark=.25;if(t%3===0){shake=Math.max(shake,.45);ringAt(vec3(BX,0,BZ),HC,3+(t%9)*.5)}}
+   if(t===55){D.dark=0;D.flash=.7;shake=1.8;ringAt(vec3(BX,0,BZ),HC,11);ringAt(vec3(BX,0,BZ),0xFFFFFF,7);hhit(vec3(BX,3.2,BZ+.6),HY,5);hdust(vec3(BX,0,BZ),30)}
    // ミサイル一斉発射
-   if(t>=62&&t<76&&t%2===0){const i=(t-62)/2,x=i%2?1.55:-1.55;missiles.push({p:vec3(x,3.4,.2+BZ),from:vec3(x,3.4,.2+BZ),f:foes[i%5],at:t,done:false});S('GLOW',vec3(x,3.5,.3+BZ),HY,1.2);shake=Math.max(shake,.4)}
+   if(t>=62&&t<76&&t%2===0){const i=(t-62)/2,x=i%2?1.55:-1.55;missiles.push({p:vec3(x+BX,3.4,.2+BZ),from:vec3(x+BX,3.4,.2+BZ),f:foes[i%5],at:t,done:false});S('GLOW',vec3(x+BX,3.5,.3+BZ),HY,1.2);shake=Math.max(shake,.4)}
    for(const m of missiles){if(m.done)continue;const k=(t-m.at)/12,to=m.f.pos.add(0,.8,0),prev=m.p;m.p=lerpV(m.from,to,k*k).add(0,Math.sin(Math.min(1,k)*3.14)*3,0);S('SPARK',prev,HC,.5);spawn(0,'LARGE_SMOKE',prev,1,.05,.01);hstreak(prev,m.p,HC,7);
      if(k>=1){m.done=true;boomAt(to,3,0xFF7010);hhit(to,HC,3);m.f.fxAt=-1;hitFoe(m.f,to.add(0,0,-1),.12,.3);shake=1.2}}
    // 腕を構えて胸の大砲をためる
    if(t>=88&&t<104){charge=(t-88)/15;punch=Math.min(1,(t-88)/8);crouch=Math.min(.35,(t-88)*.04);D.dark=Math.min(.55,(t-87)*.05);D.lines=charge;
-     const c=vec3(0,2.45-crouch,.9+BZ);for(let i=0;i<5;i++){const g=i*1.256+t*.5,r=3*(1-((t*.13+i*.2)%1));S('SPARK',c.add(Math.cos(g)*r,Math.sin(g)*r,r*.3),i%2?HY:HC,.6)}shake=Math.max(shake,charge*.7)}
+     const c=vec3(BX,2.45-crouch,.9+BZ);for(let i=0;i<5;i++){const g=i*1.256+t*.5,r=3*(1-((t*.13+i*.2)%1));S('SPARK',c.add(Math.cos(g)*r,Math.sin(g)*r,r*.3),i%2?HY:HC,.6)}shake=Math.max(shake,charge*.7)}
    if(t===104){D.dark=0;D.lines=0;D.flash=1;beam=true;mePose('v_point')}
-   if(t>=104&&t<120){const sweep=Math.sin((t-104)/16*6.2832)*3.4,c=vec3(0,2.45-crouch,.9+BZ),end=vec3(sweep,.6,10);
+   if(t>=104&&t<120){const sweep=Math.sin((t-104)/16*6.2832)*3.4,c=vec3(BX,2.45-crouch,.9+BZ),end=vec3(sweep,.6,10);
      for(let k=0;k<=22;k++){const q=lerpV(c,end,k/22);S('GLOW',q,k%2?0xFFFFFF:0xFFB030,1.2+k*.11);if(k%4===t%4)S('RING',q,HC,.9+k*.08)}
      hstreak(c,end,HC,90);hstreak(c,end,0xFFFFFF,40);shake=1.8;if(t%2===0){boomAt(end,3.4,0xFF7010);hdust(vec3(end.x,0,end.z),10);foes.forEach(f=>{if(Math.abs(f.pos.x-sweep)<1.8){f.fxAt=-1;hitFoe(f,c,.5,.5)}})}}
    if(t===120){beam=false;charge=0;const c=vec3(0,1,9);D.flash=1;shake=2.6;boomAt(c,11,0xFF7010);boomAt(c.add(-3,.5,0),6);boomAt(c.add(3,1,0),6);ringAt(c,HC,13);hhit(c.add(0,1,0),HY,10);smashAll(c,1.5,1.3)}
    if(t>=120){punch=Math.max(0,punch-.12);crouch=Math.max(0,crouch-.04)}
    // 分解して着地
-   if(t===124){D.flash=.4;shake=1;for(let i=0;i<12;i++){const g=i*.524;S('GEAR',vec3(Math.cos(g)*1.6,1.6+(i%3)*.7,Math.sin(g)+BZ),HC,.8,i%2?1:-1)}}
-   if(t===133){gone=true;ringAt(vec3(0,0,BZ),HC,4)}
+   if(t===124){D.flash=.4;shake=1;for(let i=0;i<12;i++){const g=i*.524;S('GEAR',vec3(BX+Math.cos(g)*1.6,1.6+(i%3)*.7,Math.sin(g)+BZ),HC,.8,i%2?1:-1)}}
+   if(t===133){gone=true;ringAt(vec3(BX,0,BZ),HC,4)}
    return t<150})}}];
