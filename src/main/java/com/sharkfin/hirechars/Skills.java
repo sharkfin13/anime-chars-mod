@@ -157,7 +157,7 @@ public final class Skills {
 
     private static void blast(ServerPlayerEntity p, Vec3d at, double radius, float damage) {
         ServerWorld w = p.getServerWorld();
-        Fx.spawn(w, ParticleTypes.EXPLOSION_EMITTER, at, 1, 0, 0);
+        Fx.spawn(w, ParticleTypes.EXPLOSION, at, 1, 0, 0);
         Fx.spawn(w, ParticleTypes.FIREWORK, at, 40, 0.3, 0.25);
         Fx.soundAt(w, at, "entity.generic.explode", 1f, 1.2f);
         for (LivingEntity e : enemies(p, at, radius)) {
@@ -690,7 +690,7 @@ public final class Skills {
                     Vec3d center = p.getPos();
                     for (int i = 0; i < 8; i++) {
                         double a = Math.PI * 2 * i / 8;
-                        Fx.spawn(w, ParticleTypes.EXPLOSION_EMITTER, center.add(Math.cos(a) * 5, 1, Math.sin(a) * 5), 1, 0, 0);
+                        Fx.spawn(w, ParticleTypes.EXPLOSION, center.add(Math.cos(a) * 5, 1, Math.sin(a) * 5), 1, 0, 0);
                     }
                     blast(p, center, 9, 22);
                     push(p, new Vec3d(0, 1.8, 0));
