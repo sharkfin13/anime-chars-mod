@@ -64,6 +64,7 @@ const SOLO=[
    for(const s of shots){const k=s.age/5;dbox(lerpV(s.a,s.b,k),3.2,3.2,3.2,'#fff4b0');dbox(lerpV(s.a,s.b,Math.max(0,k-.08)),2.4,2.4,2.4,'#ffb030');dbox(lerpV(s.a,s.b,Math.max(0,k-.15)),1.6,1.6,1.6,'#ff7010')}for(const b of beams){for(let k=0;k<=14;k++){const q=lerpV(b.a,b.b,k/14);S('GLOW',q,k%2?0xFFFFFF:HC,b.w*.5)}}};
   const home=[vec3(-1.7,2.5,1),vec3(0,3.2,1.2),vec3(1.7,2.5,1)];
   Tasks.run(a=>{const t=D.t=a+1;hdecay();beams=[];
+   if(t===1)mePose('h_make');
    if(t<12&&t%3===0)sparks(vec3(0,.8,.6),6,HC);
    if(t===13){D.flash=.3;for(let i=0;i<3;i++)drones.push({p:vec3(0,1,.5),i})}
    drones.forEach((d,i)=>{if(t>=13&&t<=24){const k=(t-12)/12,p=lerpV(vec3(0,1,.5),home[i],1-(1-k)**3);hstreak(d.p,p,HC,12);d.p=p}
