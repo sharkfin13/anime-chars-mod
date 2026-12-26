@@ -32,6 +32,7 @@ import net.minecraft.item.BucketItem;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
+import net.minecraft.util.math.Vec3d;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,6 +102,7 @@ public class HireChars implements ModInitializer {
             Stage.clear();
             DUO_SHOWN.clear();
             Tasks.clear();
+            Shows.clear();
             Clipboard.clear();
             COOLDOWNS.clear();
             COMMAND_WINDOW.clear();
@@ -194,8 +196,9 @@ public class HireChars implements ModInitializer {
         // 専用部屋の中ではすぐ使える
         boolean inRoom = p.getWorld().getRegistryKey() == Room.KEY;
         if (!inRoom && ready[1] > now) return;
+        Vec3d center = Room.center(p, ids);
         if (!Room.select(p, ids)) return;
-        Show.cast(p, c, 1);
+        Shows.play(p, c, "0_1", Shows.opt().target(center).slice(0, 46));
         if (!inRoom) ready[1] = now + c.cooldownSeconds[1] * 20L;
         sync(p);
     }
@@ -220,8 +223,7 @@ public class HireChars implements ModInitializer {
             COMBOS.remove(p.getUuid());
             return;
         }
-        Show.cast(p, c, 0);
-        Show.anim(p, c, code == 0 ? 20 : code == 1 ? 21 : 22);
+        Cast.command(p, code, finisher);
         if (finisher) {
             Skills.finisher(p);
             COMBOS.remove(p.getUuid());
@@ -330,7 +332,7 @@ public class HireChars implements ModInitializer {
         // 切り取り: 切り取った相手がいれば前に出す。しゃがみ+Gはいつでも選択画面
         if (c == Chara.CHAISU && slot == 1) {
             if (!p.isSneaking() && Room.release(p)) {
-                Show.cast(p, c, slot);
+                Shows.play(p, c, "0_1", Shows.opt().slice(56, 100));
                 return;
             }
             if (p.getWorld().getRegistryKey() == Room.KEY || ready[slot] <= now) {
@@ -346,7 +348,7 @@ public class HireChars implements ModInitializer {
             return;
         }
         if (!Skills.use(p, c, slot)) return;
-        Show.cast(p, c, slot);
+        Cast.play(p, c, slot);
         ready[slot] = now + c.cooldownSeconds[slot] * 20L;
         p.sendMessage(Text.literal("≪ " + c.skills[slot] + " ≫").withColor(c.color), true);
         if (slot == 3) {
