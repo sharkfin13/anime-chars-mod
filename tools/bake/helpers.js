@@ -12,4 +12,6 @@ const smashAll=(c,p=1.2,u=1)=>foes.forEach(f=>{if(!f.gone){f.fxAt=-1;hitFoe(f,c,
 function dbox(p,w,h,d,col){cube(v=>p.add(v.x/16,v.y/16,v.z/16),-w/2,-h/2,-d/2,w,h,d,col)}
 function duoOverlay(){}
 function punch(){}
-const mePose=p=>{poseId=p;poseStart=time};
+// 最後の決めポーズは入れない
+const KIME=['gn_sheath','gn_snap','s_cool'];
+const mePose=p=>{if(KIME.includes(p)&&D.t>5)return;poseId=p;poseStart=time};

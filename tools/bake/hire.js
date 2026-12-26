@@ -56,24 +56,24 @@ const SOLO=[
    if(t===46)pack=0;
    return t<72})}},
 {me:2,solo:true,name:'ドローン部隊',len:4.6,zoom:1.5,cam:[0,2.2,4],foes:[[-2.4,6.4],[0,7.6],[2.4,6.2]],
- run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';const drones=[];let beams=[];
+ run(){poseStart=-999;hireStage();me.pos=vec3(0,0,0);poseId='h_ready';const drones=[];let beams=[];
   const drone=(p,i)=>{const bob=Math.sin(D.t*.35+i*2)*.08,c=p.add(0,bob,0);dbox(c,9,5,9,'#8a8f9c');dbox(c.add(0,.2,0),5,2,5,'#ffa030');dbox(c.add(0,-.02,.3),3,3,1,D.t%6<3?'#ff3020':'#ffe060');
    for(const x of[-.55,.55]){dbox(c.add(x*.62,0,0),6,1,1,'#3a3a46');gear3d(c.add(x,.08,0),.3,D.t*1.6*(x>0?1:-1),X,Z,'#ffa030',.04,6,false)}};
   D.props=()=>{drones.forEach((d,i)=>drone(d.p,i));for(const b of beams){for(let k=0;k<=14;k++){const q=lerpV(b.a,b.b,k/14);S('GLOW',q,k%2?0xFFFFFF:HC,b.w*.5)}}};
   const home=[vec3(-1.7,2.5,1),vec3(0,3.2,1.2),vec3(1.7,2.5,1)];
   Tasks.run(a=>{const t=D.t=a+1;hdecay();beams=[];
-   if(t===1)mePose('h_make');
+   if(t===1)
    if(t<12&&t%3===0)sparks(vec3(0,.8,.6),6,HC);
-   if(t===13){mePose('h_switch');D.flash=.3;for(let i=0;i<3;i++)drones.push({p:vec3(0,1,.5),i})}
+   if(t===13){D.flash=.3;for(let i=0;i<3;i++)drones.push({p:vec3(0,1,.5),i})}
    drones.forEach((d,i)=>{if(t>=13&&t<=24){const k=(t-12)/12,p=lerpV(vec3(0,1,.5),home[i],1-(1-k)**3);hstreak(d.p,p,HC,12);d.p=p}
      else if(t>24&&t<66){const f=foes[(i+Math.floor((t-25)/14))%3],want=vec3(f.pos.x+(i-1)*.6,2.6+(i===1?.6:0),f.pos.z-2.6);d.p=lerpV(d.p,want,.16)}
      else if(t>=66&&t<80){d.p=lerpV(d.p,vec3((i-1)*1.1,3.1+(i===1?.8:0),3.6),.3)}
      else if(t>=92){const p=lerpV(d.p,me.pos.add(0,1.2,0),.2);hstreak(d.p,p,HC,8);d.p=p}});
-   if(t===22)mePose('v_point');
+   if(t===22)
    if(t>=30&&t<66&&(t-30)%4===0){const i=((t-30)/4)%3,f=foes[i],d=drones[i],to=f.pos.add(0,1,0);hstreak(d.p,to,HC,22);hstreak(d.p,to,0xFFFFFF,8);hhit(to,HC,1.8);S('GLOW',d.p.add(0,0,.4),HY,.9);f.fxAt=-1;hitFoe(f,d.p,.08,.12);shake=Math.max(shake,.4)}
    const core=vec3(0,2.4,5),mark=vec3(0,.6,6.8);
    if(t>=68&&t<80){D.dark=Math.min(.45,(t-67)*.06);drones.forEach(d=>beams.push({a:d.p,b:core,w:.5}));S('GLOW',core,0xFF7010,.4+(t-68)*.2);sparks(core,5,HY)}
-   if(t>=80&&t<=86){D.dark=0;if(t===80){D.flash=.8;mePose('s_enter')}beams.push({a:core,b:mark,w:2.6+Math.sin(t*3)});hstreak(core,mark,HC,60);shake=1.6;if(t%2===0){boomAt(mark.add((t%5)-2,0,0),3,0xFF7010);hdust(vec3(0,0,6.8),14)}}
+   if(t>=80&&t<=86){D.dark=0;if(t===80){D.flash=.8;}beams.push({a:core,b:mark,w:2.6+Math.sin(t*3)});hstreak(core,mark,HC,60);shake=1.6;if(t%2===0){boomAt(mark.add((t%5)-2,0,0),3,0xFF7010);hdust(vec3(0,0,6.8),14)}}
    if(t===86){smashAll(mark,1.2,1.1);hhit(mark.add(0,.6,0),HC,7);ringAt(mark,HC,9)}
    if(t===104)drones.length=0;
    return t<92+20})}},
@@ -121,5 +121,5 @@ const SOLO=[
    // 分解して着地
    if(t===124){D.flash=.4;shake=1;mePose('v_jet');for(let i=0;i<12;i++){const g=i*.524;S('GEAR',vec3(Math.cos(g)*1.6,1.6+(i%3)*.7,Math.sin(g)),HC,.8,i%2?1:-1)}}
    if(t>=124&&t<=132){const k=(t-124)/8;me.pos=vec3(0,2.75*(1-k*k),0)}
-   if(t===133){gone=true;me.pos=vec3(0,0,0);mePose('s_land');ringAt(vec3(0,0,0),HC,4)}
+   if(t===133){gone=true;me.pos=vec3(0,0,0);ringAt(vec3(0,0,0),HC,4)}
    return t<150})}}];

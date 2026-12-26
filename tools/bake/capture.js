@@ -26,6 +26,7 @@ function record(c,s,opt={}){
   cap.draw=true;if(D.props)D.props();cap.draw=false;
   let pose=-1;const id=poseId??c*4+s;
   if(i===0||id!==lastPose||poseStart!==lastStart){lastPose=id;lastStart=poseStart;pose=typeof id==='number'?id:NAMES[id]}
+  if(poseStart<0)pose=-1;
   // 当たりの強さ: 敵が全員打ち上げられる瞬間は大きく
   if(level&&shake>=.9)level=2;
   const streaks=(D.streaks||[]).filter(q=>q.age===0).map(q=>({a:q.a,b:q.b,col:rgb(q.col),w:q.w}));
