@@ -59,4 +59,32 @@ def make(anim):
     hand=dict(ra=(-170,0,-30),re=0,la=(0,0,-8))
     P['p_hand']=[K(0),K(4,'out',**hand),K(30,'lin',**hand)]
     P['f_set']=[K(0),K(4,'out',**low),K(14,'lin',**low)]
+    # ── ヒレの新しい技 ──
+    wind=dict(ra=(20,0,100),re=20,la=(20,0,-100),le=20,tb=-22,h=(-10,0),rl=(10,0,14),ll=(-18,0,-14),lk=20,y=-.05)
+    fling=dict(ra=(-95,-30,0),re=0,la=(-95,30,0),le=0,tb=34,h=(-20,0),rl=(-45,0,12),rk=55,ll=(35,0,-12),lk=20,y=-.25)
+    P['v_throw']=[K(0),K(5,'out',**wind),K(9,'lin',**wind),K(11,'exp',**fling),K(20,'lin',**fling),K(34,'io')]
+    catch=dict(ra=(-40,-20,40),re=95,la=(-40,20,-40),le=95,tb=-8,h=(-5,0),rl=(0,0,14),ll=(0,0,-14),y=-.06)
+    P['v_catch']=[K(0),K(3,'out',**catch),K(16,'lin',**catch)]
+    crouch=dict(ra=(35,0,22),la=(35,0,-22),tb=40,h=(-20,0),rl=(-62,0,10),rk=100,ll=(-20,0,-10),lk=90,y=-.55)
+    fly=dict(ra=(38,0,30),re=10,la=(38,0,-30),le=10,tb=20,h=(-25,0),rl=(12,0,6),rk=20,ll=(30,0,-6),lk=55)
+    P['v_jet']=[K(0),K(5,'out',**crouch),K(8,'lin',**crouch),K(11,'exp',**fly),K(60,'lin',**fly)]
+    dive=dict(ra=(-150,0,8),re=0,la=(40,0,-40),le=20,tb=42,h=(-30,0),rl=(25,0,6),rk=30,ll=(48,0,-6),lk=50)
+    P['v_dive']=[K(0),K(3,'exp',**dive),K(30,'lin',**dive)]
+    order=dict(ra=(-95,-4,0),re=0,la=(-10,0,-35),le=95,t=(0,-22,0),h=(0,18),rl=(6,0,14),ll=(-8,0,-14))
+    P['v_point']=[K(0),K(2,'out',ra=(-20,30,30),re=110,la=(-10,0,-35),le=95,t=(0,24,0)),K(5,'back',**order),K(50,'lin',**order)]
+    sit=dict(ra=(-55,-12,8),re=55,la=(-55,12,-8),le=55,rl=(-85,0,10),rk=85,ll=(-85,0,-10),lk=85,tb=4)
+    push=dict(ra=(-95,-8,0),re=0,la=(-95,8,0),le=0,rl=(-85,0,10),rk=85,ll=(-85,0,-10),lk=85,tb=22,h=(-10,0))
+    P['v_sit']=[K(0),K(4,'out',**sit),K(90,'lin',**sit)]
+    P['v_push']=[K(0,'io',**sit),K(3,'exp',**push),K(40,'lin',**push)]
+    # ── ギンの新しい技 ──
+    lunge=dict(ra=(-95,-35,0),re=0,la=(50,0,-30),le=15,t=(0,-28,0),tb=34,h=(-22,0),rl=(-52,0,8),rk=55,ll=(44,0,-8),lk=30,y=-.34)
+    P['gn_dash']=[K(0),K(2,'exp',**lunge),K(60,'lin',**lunge)]
+    sheath=dict(ra=(20,0,34),re=70,la=(-25,30,0),le=85,t=(0,30,0),tb=14,h=(8,-24),rl=(-34,0,8),rk=38,ll=(20,0,-12),lk=20,y=-.2)
+    P['gn_sheath']=[K(0),K(4,'out',**sheath),K(60,'lin',**sheath)]
+    snap=dict(ra=(-118,-18,6),re=75,la=(8,0,-22),le=30,t=(0,14,0),tb=-6,h=(6,-10),rl=(0,0,8),ll=(-8,0,-10))
+    P['gn_snap']=[K(0),K(5,'back',**snap),K(8,'exp',ra=(-128,-8,14),re=50,la=(8,0,-22),le=30,t=(0,14,0),tb=-8,h=(6,-10),rl=(0,0,8),ll=(-8,0,-10)),K(60,'lin',ra=(-128,-8,14),re=50,la=(8,0,-22),le=30,t=(0,14,0),tb=-8,h=(6,-10),rl=(0,0,8),ll=(-8,0,-10))]
+    cast=dict(ra=(-85,35,0),re=0,la=(20,0,-45),le=20,t=(0,-22,0),tb=12,h=(-4,14),rl=(-18,0,12),ll=(20,0,-12),y=-.12)
+    P['gn_cast']=[K(0),K(4,'out',ra=(-90,-60,0),re=60,la=(10,0,-30),t=(0,32,0)),K(8,'exp',**cast),K(60,'lin',**cast)]
+    open_=dict(ra=(-20,0,75),re=10,la=(-20,0,-75),le=10,tb=-10,h=(10,0),rl=(0,0,8),ll=(0,0,-8))
+    P['gn_open']=[K(0),K(6,'back',**open_),K(60,'lin',**open_)]
     return {k:(v[-1][0],anim.channels(v)) for k,v in P.items()}
