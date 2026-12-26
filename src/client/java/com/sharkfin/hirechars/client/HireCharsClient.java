@@ -27,6 +27,7 @@ public class HireCharsClient implements ClientModInitializer {
     private static int selected;
     // 連携奥義: 近くに仲間がいる間だけ、一覧の5つめに出る
     private static KeyBinding duoKey;
+    private static KeyBinding cameraKey;
     private static int duo = -1;
     private static int duoWait;
     private static int duoCutin = -1;
@@ -45,6 +46,7 @@ public class HireCharsClient implements ClientModInitializer {
         }
         switchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.switch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, "category.hirechars"));
         useKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.use", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.hirechars"));
+        cameraKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.camera", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "category.hirechars"));
         duoKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.duo", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.hirechars"));
         SelectScreen.register();
         BowModels.register();
@@ -61,6 +63,10 @@ public class HireCharsClient implements ClientModInitializer {
             }
             while (useKey.wasPressed()) {
                 if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(selected));
+            }
+            while (cameraKey.wasPressed()) {
+                ShowPlayer.cameraEnabled = !ShowPlayer.cameraEnabled;
+                if (client.player != null) client.player.sendMessage(net.minecraft.text.Text.literal("演出カメラ: " + (ShowPlayer.cameraEnabled ? "ON" : "OFF")), true);
             }
             while (duoKey.wasPressed()) {
                 if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(4));

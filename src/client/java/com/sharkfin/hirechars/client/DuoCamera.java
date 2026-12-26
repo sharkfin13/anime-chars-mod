@@ -30,6 +30,7 @@ public final class DuoCamera {
         wantPitch = c.pitch();
         if (!on) {
             on = true;
+            ShowPlayer.releaseCamera();
             before = client.options.getPerspective();
             client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             pos = want;

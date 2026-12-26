@@ -5,6 +5,11 @@ import com.sharkfin.hirechars.ShowData;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.Perspective;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -58,6 +63,7 @@ public final class ShowPlayer {
         playing.msg = msg;
         playing.data = ShowData.get(msg.name());
         ACTIVE.add(playing);
+        perspective(MinecraftClient.getInstance());
         emit(playing);
         drive(MinecraftClient.getInstance(), playing);
     }
@@ -65,6 +71,7 @@ public final class ShowPlayer {
     static void clear() {
         ACTIVE.clear();
         STREAKS.clear();
+        releaseCamera();
     }
 
     static void register() {
@@ -77,6 +84,7 @@ public final class ShowPlayer {
             return;
         }
         if (client.isPaused()) return;
+        perspective(client);
         STREAKS.removeIf(s -> ++s.age >= 7);
         for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             Playing p = ACTIVE.get(i);
@@ -109,7 +117,8 @@ public final class ShowPlayer {
 
     /** 移動する演出では、体の向きも演出に合わせる (カメラは回さない) */
     private static void face(MinecraftClient client, Playing p) {
-        if (!p.msg.drive() || !(client.world.getEntityById(p.msg.entity()) instanceof LivingEntity e)) return;
+        if (p.msg.name().startsWith("4_0") || !(client.world.getEntityById(p.msg.entity()) instanceof LivingEntity e)) return;
+        if (p.msg.drive()) e.limbAnimator.setSpeed(0);
         float yaw = p.msg.yaw() + frame(p).yaw;
         e.bodyYaw = yaw;
         e.headYaw = yaw;
@@ -121,6 +130,91 @@ public final class ShowPlayer {
             if (p.msg.entity() == entity && frame(p).alpha < 0.5f) return true;
         }
         return false;
+    }
+
+    // ───── 演出カメラ (プレビューと同じ視点) ─────
+    static boolean cameraEnabled = true;
+    private static Perspective before;
+    private static float blend;
+    private static Vec3d smoothPos, smoothLook;
+    private static long lastNanos;
+
+    /** 自分のいちばん新しい演出。コマンド入力の短い技はねらいがずれるので除く */
+    private static Playing cameraShow(MinecraftClient client) {
+        if (!cameraEnabled || client.player == null || DuoCamera.active()) return null;
+        for (int i = ACTIVE.size() - 1; i >= 0; i--) {
+            Playing p = ACTIVE.get(i);
+            if (p.msg.entity() == client.player.getId() && !p.msg.name().startsWith("4_0")) return p;
+        }
+        return null;
+    }
+
+    private static void perspective(MinecraftClient client) {
+        if (cameraShow(client) != null) {
+            if (before == null) {
+                before = client.options.getPerspective();
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+                blend = 0;
+                lastNanos = System.nanoTime();
+            }
+        } else if (before != null && blend <= 0) {
+            releaseCamera();
+        }
+    }
+
+    static void releaseCamera() {
+        if (before == null) return;
+        MinecraftClient.getInstance().options.setPerspective(before);
+        before = null;
+        blend = 0;
+    }
+
+    /** カメラの置き場所 */
+    public record View(Vec3d pos, float yaw, float pitch) {
+    }
+
+    /** ふつうの視点から演出の視点へなめらかに寄せる。演出カメラを使わないときは null */
+    public static View camera(Vec3d normal, float yaw, float pitch, float delta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (before == null || client.world == null || client.player == null) return null;
+        long now = System.nanoTime();
+        float dt = (float) Math.min(0.1, (now - lastNanos) / 1.0e9);
+        lastNanos = now;
+        Playing p = cameraShow(client);
+        if (p != null) {
+            ShowData.Frame f = frame(p);
+            ShowData.Frame g = p.data.frames[Math.min(p.msg.from() + p.age + 1, Math.min(p.msg.to(), p.data.frames.length) - 1)];
+            Vec3d base;
+            if (p.msg.drive()) {
+                base = new Vec3d(p.msg.x(), p.msg.y(), p.msg.z());
+            } else {
+                // 本人がゲームの物理で飛ぶ技は、本人について行く
+                base = client.player.getLerpedPos(delta);
+                if (p.msg.follow()) base = base.subtract(ShowData.turn(f.mx, f.my, f.mz, p.msg.yaw()));
+            }
+            Vec3d shift = offset(p).multiply(ShowData.weight(f.lookZ, p.msg.anchorZ()));
+            Vec3d pos = base.add(shift).add(ShowData.turn(MathHelper.lerp(delta, f.camX, g.camX),
+                    MathHelper.lerp(delta, f.camY, g.camY), MathHelper.lerp(delta, f.camZ, g.camZ), p.msg.yaw()));
+            Vec3d look = base.add(shift).add(ShowData.turn(MathHelper.lerp(delta, f.lookX, g.lookX),
+                    MathHelper.lerp(delta, f.lookY, g.lookY), MathHelper.lerp(delta, f.lookZ, g.lookZ), p.msg.yaw()));
+            float k = blend <= 0 ? 1 : Math.min(1, dt * 14);
+            smoothPos = blend <= 0 ? pos : smoothPos.lerp(pos, k);
+            smoothLook = blend <= 0 ? look : smoothLook.lerp(look, k);
+            blend = Math.min(1, Math.max(blend, 0.01f) + dt * 4);
+        } else {
+            blend = Math.max(0, blend - dt * 4);
+        }
+        if (blend <= 0 || smoothPos == null) return null;
+        Vec3d pos = smoothPos;
+        // 壁の中にカメラが入らないようにする
+        BlockHitResult wall = client.world.raycast(new RaycastContext(smoothLook, pos,
+                RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, client.player));
+        if (wall.getType() != HitResult.Type.MISS) pos = wall.getPos().lerp(smoothLook, 0.08);
+        Vec3d dir = smoothLook.subtract(pos);
+        float wantYaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        float wantPitch = (float) -Math.toDegrees(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)));
+        float e = blend * blend * (3 - 2 * blend);
+        return new View(normal.lerp(pos, e), yaw + MathHelper.wrapDegrees(wantYaw - yaw) * e, pitch + (wantPitch - pitch) * e);
     }
 
     private static ShowData.Frame frame(Playing p) {

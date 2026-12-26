@@ -32,7 +32,10 @@ function record(c,s,opt={}){
   const streaks=(D.streaks||[]).filter(q=>q.age===0).map(q=>({a:q.a,b:q.b,col:rgb(q.col),w:q.w}));
   for(const h of(D.hits||[]))if(h.age===0)cap.sprites.push({type:'IMPACT',at:h.p,color:rgb(h.col),size:h.size*.45,turn:h.seed%6});
   for(const q of(D.debris||[]))if(q.age===0&&i%1===0)cap.spawns.push({type:'',dust:1.4,color:0x9a7a52,at:q.p.add(q.v.x*4,q.v.y*3,q.v.z*4),n:1,spread:.1,speed:0});
-  ticks.push({me:me.pos,yaw:me.yaw,alpha:me.alpha,pose:pose??-1,dark:D.dark||0,flash:Math.max(0,D.flash||0),lines:D.lines||0,shake:Math.min(3.9,shake),glitch:D.glitch||0,hit:level,
+  // プレビューのカメラを書き出す (ゲームは画角が広いので距離は 0.62 倍)
+  const look=vec3(...(D.cam||O.cam||[.2,1.3,3])),yw=D.yaw??2.6,pt=D.pitch??.28,dist=8*(D.zoom||O.zoom||1.45)*.62;
+  const view=look.add(Math.sin(yw)*Math.cos(pt)*dist,Math.sin(pt)*dist,Math.cos(yw)*Math.cos(pt)*dist);
+  ticks.push({view,look,me:me.pos,yaw:me.yaw,alpha:me.alpha,pose:pose??-1,dark:D.dark||0,flash:Math.max(0,D.flash||0),lines:D.lines||0,shake:Math.min(3.9,shake),glitch:D.glitch||0,hit:level,
    quads:cap.quads,sprites:cap.sprites,spawns:cap.spawns,streaks});
   shake=0;cap.quads=[];cap.sprites=[];cap.spawns=[];
   if(D.streaks)for(const q of D.streaks)if(q.age===0)q.age=.001;

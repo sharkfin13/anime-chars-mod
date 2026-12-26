@@ -15,6 +15,8 @@ public final class ShowData {
     public static final class Frame {
         public float mx, my, mz, alpha, dark, flash, lines, shake, glitch;
         public int yaw, pose, hit;
+        /** 演出カメラの位置と、見ている点 */
+        public float camX, camY, camZ, lookX, lookY, lookZ;
         /** 四角形: 12個で1枚 */
         public float[] quads;
         public int[] colors;
@@ -83,6 +85,12 @@ public final class ShowData {
                 f.shake = in.readUnsignedByte() / 64f;
                 f.glitch = in.readUnsignedByte() / 255f;
                 f.hit = in.readUnsignedByte();
+                f.camX = pos(in);
+                f.camY = pos(in);
+                f.camZ = pos(in);
+                f.lookX = pos(in);
+                f.lookY = pos(in);
+                f.lookZ = pos(in);
                 int n = in.readUnsignedShort();
                 f.quads = new float[n * 12];
                 f.colors = new int[n];
