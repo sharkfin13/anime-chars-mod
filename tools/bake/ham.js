@@ -12,13 +12,14 @@ const HAM=[
   D.props=()=>{if(crack>0)cracks(vec3(0,0,0),crack);if(fs>0)bigFist(me.pos.add(0,1.1,1.5),fs)};
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);if(R&&t%2===0&&t<60)flames(me.pos,4);
    if(t===1)mePose(4);
-   if(t<10){D.dark=Math.min(.35,t*.05);crack=Math.min(3,t*.4);flames(me.pos,3+t/2|0,1.6);shake=Math.max(shake,t*.06);if(t===6){hhit(me.pos.add(0,1,0),RC2,2);fs=.6}}
-   if(t===10){D.flash=.6;shake=1.8;ringAt(me.pos,RC1,6);hdust(me.pos,26,1.2)}
-   if(t>=10&&t<=16){D.lines=1;D.dark=0;fs=R?2.2:1.6;const prev=me.pos;me.pos=vec3(0,0,Math.min(R?5.4:8.6,(t-9)*1.4));hstreak(prev.add(0,1,0),me.pos.add(0,1,0),RC1,60);hstreak(prev.add(0,1.4,0),me.pos.add(0,1.4,0),RC2,18);S('AURA',prev.add(0,1,0),RC1,1.8);
+   if(t<4){D.dark=t*.1;flames(me.pos,4+t*2,1.6);shake=Math.max(shake,t*.15);if(t===2){hhit(me.pos.add(0,1,0),RC2,2);fs=.6}}
+   if(t===4){crack=3.2;D.flash=.6;shake=1.8;ringAt(me.pos,RC1,6);hdust(me.pos,26,1.2)}
+   if(t>=4&&t<=12){D.lines=1;D.dark=0;fs=R?2.2:1.6;const prev=me.pos;me.pos=vec3(0,0,Math.min(R?5.4:8.6,(t-3)*(R?.7:1)));hstreak(prev.add(0,1,0),me.pos.add(0,1,0),RC1,60);hstreak(prev.add(0,1.4,0),me.pos.add(0,1.4,0),RC2,18);S('AURA',prev.add(0,1,0),RC1,1.8);
      foes.forEach(f=>{if(f.pos.z<=me.pos.z+2&&f.fxAt!==-2){hhit(f.pos.add(0,1,-.4),RC2,4);boomAt(f.pos.add(0,1,0),2.6,RC1);f.fxAt=-1;hitFoe(f,me.pos,R?.1:1.3,R?1.5:.8);f.fxAt=-2;shake=2;D.flash=.5}})}
-   if(t===17){fs=0;D.lines=0;crack=0}
+   if(t===13){fs=0;D.lines=0}
+   if(t===18)crack=0;
    // 全開中: 追いかけて空中から叩き落とす
-   if(R&&t>=18&&t<30){const k=(t-18)/11;me.pos=vec3(0,Math.sin(k*1.57)*5,5.4+k*1.4);flames(me.pos,6,1);hstreak(me.pos,me.pos.add(0,-1.6,-.4),RC1,30);foes.forEach((f,i)=>{f.vel=vec3(0,0,0);f.pos=lerpV(f.pos,vec3((i-1)*.6,4.4,8),.35)})}
+   if(R&&t>=14&&t<30){const k=(t-14)/15;me.pos=vec3(0,Math.sin(k*1.57)*5,5.4+k*1.4);flames(me.pos,6,1);hstreak(me.pos,me.pos.add(0,-1.6,-.4),RC1,30);foes.forEach((f,i)=>{f.vel=vec3(0,0,0);f.pos=lerpV(f.pos,vec3((i-1)*.6,4.4,8),.35)})}
    if(R&&t===26){mePose(24);D.dark=.4}
    if(R&&t>=30&&t<34){fs=2.4;foes.forEach((f,i)=>{f.vel=vec3(0,0,0);f.pos=vec3((i-1)*.7,Math.max(0,4.4-(t-29)*1.3),8)});me.pos=vec3(0,Math.max(0,5-(t-29)*1.3),7);D.lines=1}
    if(R&&t===34){fs=0;D.lines=0;D.dark=0;D.flash=1;shake=2.8;const c=vec3(0,0,8);boomAt(c.add(0,.6,0),9,RC1);hhit(c.add(0,.8,0),RC2,9);ringAt(c,RC1,12);ringAt(c,RC2,8);hdust(c,40,1.6);crack=4.5;foes.forEach(f=>{f.fxAt=-1;hitFoe(f,c,.8,1.2)});D.props=()=>{if(D.t<60)cracks(c,4.5)}}
@@ -43,13 +44,14 @@ const HAM=[
   const dur=R?32:16,far=R?9.8:8.8;
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);for(const r of rocks){r.p=r.p.add(r.v.x,r.v.y,r.v.z);r.v=r.v.add(0,-.035,0)}for(let i=rocks.length-1;i>=0;i--)if(rocks[i].p.y<-.2)rocks.splice(i,1);
    if(t===1)mePose(6);
-   if(t<9){flames(me.pos,3+t/2|0,1.4);crack=t*.25;shake=Math.max(shake,t*.07)}
-   if(t===9){crack=3.4;D.flash=.55;shake=2.2;boomAt(vec3(0,.3,0),3.4,RC1);ringAt(vec3(0,0,0),RC2,7);hdust(vec3(0,0,0),30,1.4);for(let i=0;i<18;i++){const g=i*.35;rocks.push({p:vec3(Math.cos(g),.3,Math.sin(g)),v:vec3(Math.cos(g)*.12,.25+(i%4)*.09,Math.sin(g)*.12),s:4+i%4*2})}}
-   if(t>=9&&t<9+dur){const k=(t-9)/dur,prev=me.pos;const y=R?(k<.3?Math.sin(k/.3*1.57)*5.5:k<.75?5.5-(k-.3)*1.5:4.8*(1-((k-.75)/.25)**2)):Math.sin(k*3.14159)*5;me.pos=vec3(0,Math.max(0,y),k*far);
-     me.glide=R&&k>=.3&&k<.75;if(R&&t===9+Math.ceil(dur*.3))mePose(27);D.lines=R&&k>.3?.9:.5;hstreak(prev.add(0,.8,0),me.pos.add(0,.8,0),RC1,R?40:28);S('AURA',prev.add(0,.8,0),RC2,1.2);if(R)flames(me.pos,4,1)}
-   if(t===9+dur){me.pos=vec3(0,0,far);me.glide=false;D.lines=0;D.flash=R?1:.6;shake=R?2.8:2;mePose('s_land');land=vec3(0,0,far);const c=land.add(0,.6,0);boomAt(c,R?9:5,RC1);hhit(c,RC2,R?9:5);ringAt(land,RC1,R?13:8);if(R){ringAt(land,RC2,9);ringAt(land,0xFFFFFF,5)}hdust(land,R?40:24,R?1.7:1.1);smashAll(c,R?1.4:.8,R?1.2:.8);for(let i=0;i<14;i++){const g=i*.45;rocks.push({p:land.add(Math.cos(g),.3,Math.sin(g)),v:vec3(Math.cos(g)*.16,.2+(i%3)*.1,Math.sin(g)*.16),s:5+i%3*2})}}
-   if(t>9+dur+24){land=null;crack=0}
-   return t<dur+60})}},
+   if(t<4){flames(me.pos,4+t*2,1.4);shake=Math.max(shake,t*.18)}
+   if(t===4){crack=3.4;D.flash=.55;shake=2.2;boomAt(vec3(0,.3,0),3.4,RC1);ringAt(vec3(0,0,0),RC2,7);hdust(vec3(0,0,0),30,1.4);for(let i=0;i<18;i++){const g=i*.35;rocks.push({p:vec3(Math.cos(g),.3,Math.sin(g)),v:vec3(Math.cos(g)*.12,.25+(i%4)*.09,Math.sin(g)*.12),s:4+i%4*2})}}
+   if(t>=4&&t<4+dur){const k=(t-4)/dur,prev=me.pos;const y=R?(k<.3?Math.sin(k/.3*1.57)*5.5:k<.75?5.5-(k-.3)*1.5:4.8*(1-((k-.75)/.25)**2)):Math.sin(k*3.14159)*5;me.pos=vec3(0,Math.max(0,y),k*far);
+     me.glide=R&&k>=.3&&k<.75;if(R&&t===4+Math.ceil(dur*.3))mePose(27);D.lines=R&&k>.3?.9:.5;hstreak(prev.add(0,.8,0),me.pos.add(0,.8,0),RC1,R?40:28);S('AURA',prev.add(0,.8,0),RC2,1.2);if(R)flames(me.pos,4,1)}
+   if(t===4+dur){me.pos=vec3(0,0,far);me.glide=false;D.lines=0;D.flash=R?1:.6;shake=R?2.8:2;mePose('s_land');land=vec3(0,0,far);const c=land.add(0,.6,0);boomAt(c,R?9:5,RC1);hhit(c,RC2,R?9:5);ringAt(land,RC1,R?13:8);if(R){ringAt(land,RC2,9);ringAt(land,0xFFFFFF,5)}hdust(land,R?40:24,R?1.7:1.1);smashAll(c,R?1.4:.8,R?1.2:.8);for(let i=0;i<14;i++){const g=i*.45;rocks.push({p:land.add(Math.cos(g),.3,Math.sin(g)),v:vec3(Math.cos(g)*.16,.2+(i%3)*.1,Math.sin(g)*.16),s:5+i%3*2})}}
+   if(t===16)crack=0;
+   if(t>4+dur+20)land=null;
+   return t<dur+44})}},
 {me:1,solo:true,cutin:true,name:'赤オーラ全開',len:6,zoom:1.8,cam:[0,2.4,3],foes:[[-3,4],[3,4.4],[-1.8,6.4],[2,6.8]],
  run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let giant=0,crack=0,pill=0,rise=0;
   const R=Array.from({length:22},(_,i)=>({g:i*2.4,r:2+(i%5)*.8,s:4+(i%4)*2,h:.6+(i%6)*.5}));
@@ -59,8 +61,8 @@ const HAM=[
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);
    {const e=k=>k*k*(3-2*k);D.yaw=t<20?2.6:t<34?2.6-2*e((t-20)/14):t<72?.6:t<90?.6+2*e((t-72)/18):2.6;D.pitch=t>=26&&t<72?.08:.2;D.zoom=t>=56&&t<90?2.8:1.7}
    if(t===20)mePose(7);
-   if(t>=20&&t<56){D.dark=Math.min(.6,(t-19)*.05);crack=Math.min(5,(t-20)*.16);rise=Math.min(1.4,(t-20)*.05);flames(me.pos,4+(t-20)/4|0,2.6);shake=Math.max(shake,(t-20)*.035);D.lines=(t-20)/50;if(t%6===0){ringAt(vec3(0,0,0),RC1,3+(t-20)*.2);hstreak(vec3(Math.sin(t)*3,9,Math.cos(t)*3),vec3(0,1,0),RC2,26)}}
-   if(t===56){D.dark=.2;D.flash=1;D.lines=0;shake=2.8;pill=1.4;giant=.1;mePose('gn_open');const c=vec3(0,1,0);boomAt(c,9,RC1);for(let i=0;i<3;i++)ringAt(vec3(0,0,0),i%2?RC2:RC1,7+i*4);hdust(vec3(0,0,0),44,1.8);smashAll(vec3(0,0,0),1.6,1.3);R.forEach(q=>q.r*=1.8)}
+   if(t>=20&&t<56){D.dark=Math.min(.6,(t-19)*.05);rise=Math.min(1.4,(t-20)*.05);flames(me.pos,4+(t-20)/4|0,2.6);shake=Math.max(shake,(t-20)*.035);D.lines=(t-20)/50;if(t%6===0){ringAt(vec3(0,0,0),RC1,3+(t-20)*.2);hstreak(vec3(Math.sin(t)*3,9,Math.cos(t)*3),vec3(0,1,0),RC2,26)}}
+   if(t===56){crack=5.5;D.dark=.2;D.flash=1;D.lines=0;shake=2.8;pill=1.4;giant=.1;mePose('gn_open');const c=vec3(0,1,0);boomAt(c,9,RC1);for(let i=0;i<3;i++)ringAt(vec3(0,0,0),i%2?RC2:RC1,7+i*4);hdust(vec3(0,0,0),44,1.8);smashAll(vec3(0,0,0),1.6,1.3);R.forEach(q=>q.r*=1.8)}
    if(t>56&&t<100){giant=Math.min(1,giant+.13);pill=Math.max(.35,pill-.05);flames(me.pos,7,3.4);rise=Math.max(.6,rise-.02);shake=Math.max(shake,.35)}
    if(t===72)D.dark=0;
    if(t>=100){giant=Math.max(0,giant-.08);pill=Math.max(0,pill-.04);rise=Math.max(0,rise-.08);crack=Math.max(0,crack-.4);flames(me.pos,3,2)}

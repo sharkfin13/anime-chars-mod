@@ -37,24 +37,24 @@ const SOLO=[
    if(t>=41&&t<50)saws.forEach(s=>{s.r*=.72;s.spin+=.5*s.d;s.p=lerpV(s.p,vec3(s.d*.4,1.2,.4),.4)});
    if(t===50)saws=[];
    return t<76})}},
-{me:2,solo:true,name:'ジェットブースター',len:3.6,zoom:1.8,cam:[0,3.6,3.6],foes:[[-1.4,7],[0,6],[1.4,7.2],[.2,8.2]],
+{me:2,solo:true,name:'ジェットブースター',len:2.6,zoom:1.8,cam:[0,3.6,3.6],foes:[[-1.4,7],[0,6],[1.4,7.2],[.2,8.2]],
  run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let pack=0,fire=0;
   D.props=()=>{if(!pack)return;const p=me.pos;for(const x of[-.34,.34]){dbox(p.add(x,1.05,-.34),6*pack,12*pack,6*pack,'#8a8f9c');dbox(p.add(x,1.45,-.34),7*pack,3*pack,7*pack,'#ffa030');dbox(p.add(x,.62,-.34),4*pack,3*pack,4*pack,'#3a3a46')}
    gear3d(p.add(0,1.15,-.52),.42*pack,D.t*.5,X,Y,'#ffa030',.08,8)};
-  const jet=()=>{for(const x of[-.34,.34]){const n=me.pos.add(x,.45,-.4);S('GLOW',n,0xFF7010,.9);S('GLOW',n.add(0,-.35,-.1),HY,.55);spawn(0,'FLAME',n,6,.1,.06);spawn(0,'LARGE_SMOKE',n.add(0,-.5,-.3),2,.15,.02)}};
+  const jet=()=>{for(const x of[-.34,.34]){const n=me.pos.add(x,.45,-.4);S('GLOW',n,0xFF7010,.7);spawn(0,'FLAME',n.add(0,-.2,0),3,.05,.04)}};
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);
    if(t===1)mePose('v_jet');
-   if(t<=8){pack=Math.min(1,t/6);if(t===6){hhit(me.pos.add(0,1.1,-.5),HC,2);shake=.4}}
-   if(t>=6&&t<11){jet();D.lines=.3}
-   if(t===11){D.flash=.45;shake=1.3;ringAt(me.pos,HC,5);ringAt(me.pos,0xFFFFFF,3);hdust(me.pos,24)}
-   if(t>=11&&t<=26){const k=(t-11)/15,e=1-(1-k)**3,prev=me.pos;me.pos=vec3(0,e*5.6,e*2.2);jet();hstreak(prev.add(0,.5,-.3),me.pos.add(0,.5,-.3),HC,26);D.lines=.6*(1-k)}
-   if(t>26&&t<34){me.pos=vec3(0,5.6+Math.sin(t)*.08,2.2);jet();D.lines=0}
-   if(t===32){mePose('v_dive');S('SPARK',me.pos.add(.4,2,.4),0xFFFFFF,2.4)}
-   if(t>=34&&t<=39){const k=(t-33)/6,prev=me.pos;me.pos=vec3(0,5.6*(1-k*k),2.2+k*4.6);jet();D.lines=1;hstreak(prev.add(0,1,0),me.pos.add(0,1,0),HC,44);S('GLOW',me.pos.add(0,.9,.5),0xFF5010,2.6)}
-   if(t===40){D.lines=0;D.flash=.8;shake=2.4;me.pos=vec3(0,0,6.6);mePose('s_land');const c=vec3(0,.8,6.8);boomAt(c,6,0xFF7010);hhit(c,HC,7);ringAt(c,HC,9);ringAt(c,0xFFFFFF,5);hdust(vec3(0,0,6.8),34,1.3);smashAll(c,1.1,1.1);
+   if(t<=6){pack=Math.min(1,t/4);if(t===4){hhit(me.pos.add(0,1.1,-.5),HC,2);shake=.4}}
+   if(t>=5&&t<8)jet();
+   if(t===8){D.flash=.45;shake=1.3;ringAt(me.pos,HC,5);ringAt(me.pos,0xFFFFFF,3);hdust(me.pos,24)}
+   if(t>=8&&t<=16){const k=(t-8)/8,e=1-(1-k)**3,prev=me.pos;me.pos=vec3(0,e*5,e*1.6);jet();hstreak(prev.add(0,.5,-.3),me.pos.add(0,.5,-.3),HC,26);D.lines=.6*(1-k)}
+   if(t>16&&t<22){me.pos=vec3(0,5,1.6);jet();D.lines=0}
+   if(t===18){mePose('v_dive');S('SPARK',me.pos.add(.4,2,.4),0xFFFFFF,2.4)}
+   if(t>=22&&t<=26){const k=(t-21)/6,prev=me.pos;me.pos=vec3(0,5*(1-k),1.6+k*5);jet();D.lines=1;hstreak(prev.add(0,1,0),me.pos.add(0,1,0),HC,50);hstreak(prev.add(0,1,0),me.pos.add(0,1,0),0xFFFFFF,18)}
+   if(t===27){D.lines=0;D.flash=.8;shake=2.4;me.pos=vec3(0,0,6.6);mePose('s_land');const c=vec3(0,.8,6.8);boomAt(c,6,0xFF7010);hhit(c,HC,7);ringAt(c,HC,9);ringAt(c,0xFFFFFF,5);hdust(vec3(0,0,6.8),34,1.3);smashAll(c,1.1,1.1);
      for(let i=0;i<10;i++){const g=i*.628;S('GEAR',c.add(Math.cos(g)*2.2,.3+(i%3)*.5,Math.sin(g)*2.2),HC,.7,i%2?1:-1)}}
-   if(t===46)pack=0;
-   return t<72})}},
+   if(t===34)pack=0;
+   return t<52})}},
 {me:2,solo:true,name:'ドローン部隊',len:4.6,zoom:1.5,cam:[0,2.2,4],foes:[[-2.4,6.4],[0,7.6],[2.4,6.2]],
  run(){poseStart=-999;hireStage();me.pos=vec3(0,0,0);poseId='h_ready';const drones=[];let beams=[],shots=[];
   const drone=(p,i)=>{const bob=Math.sin(D.t*.35+i*2)*.08,c=p.add(0,bob,0);dbox(c,9,5,9,'#8a8f9c');dbox(c.add(0,.2,0),5,2,5,'#ffa030');dbox(c.add(0,-.02,.3),3,3,1,D.t%6<3?'#ff3020':'#ffe060');
@@ -84,48 +84,42 @@ const SOLO=[
    if(t===104)drones.length=0;
    return t<92+20})}},
 {me:2,solo:true,cutin:true,name:'機神ギアタイタン',len:7.4,zoom:1.7,cam:[0,2.5,2.4],foes:[[-3,8],[-1.4,9.6],[0,8.4],[1.6,9.8],[3.2,8.2]],
- run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let parts=[],punch=0,charge=0,beam=false,gone=false,crouch=0;const missiles=[];
+ run(){const BZ=-1.7;hireStage();me.pos=vec3(0,0,0);poseId='h_ready';let parts=[],punch=0,charge=0,beam=false,gone=false,crouch=0;const missiles=[];
   // [x,y,z, 幅,高さ,奥行き(16分の1), 色, 合体する時刻]
   const M=[[-.75,.2,.1,13,6,19,'#3a3a46',26],[.75,.2,.1,13,6,19,'#3a3a46',26],[-.72,.95,0,10,19,10,'#8a8f9c',29],[.72,.95,0,10,19,10,'#8a8f9c',29],
    [-.72,1.0,.34,11,9,2,'#ffa030',31],[.72,1.0,.34,11,9,2,'#ffa030',31],[0,1.75,0,30,9,15,'#3a3a46',33],[0,2.45,-.1,36,15,18,'#c87820',36],[-.55,2.5,.5,11,10,3,'#ffa030',38],[.55,2.5,.5,11,10,3,'#ffa030',38],
-   [0,3.15,-.35,26,7,10,'#8a8f9c',40],[-1.55,2.85,0,15,13,17,'#ffa030',43],[1.55,2.85,0,15,13,17,'#ffa030',43],[-1.7,2.05,0,9,17,9,'#8a8f9c',46],[1.7,2.05,0,9,17,9,'#8a8f9c',46],
-   [-1.75,1.3,.1,15,13,16,'#c87820',48],[1.75,1.3,.1,15,13,16,'#c87820',48],[-.34,4.1,-.3,3,9,3,'#ffe060',52],[.34,4.1,-.3,3,9,3,'#ffe060',52]];
+   [0,3.02,-.2,22,4,12,'#3a3a46',40],[0,3.45,0,14,12,14,'#8a8f9c',42],[0,3.5,.46,12,3,1,'#60ffff',54],[-1.55,2.85,0,15,13,17,'#ffa030',43],[1.55,2.85,0,15,13,17,'#ffa030',43],[-1.7,2.05,0,9,17,9,'#8a8f9c',46],[1.7,2.05,0,9,17,9,'#8a8f9c',46],
+   [-1.75,1.3,.1,15,13,16,'#c87820',48],[1.75,1.3,.1,15,13,16,'#c87820',48],[-.34,4.0,0,3,9,3,'#ffe060',52],[.34,4.0,0,3,9,3,'#ffe060',52]];
   D.props=()=>{if(gone)return;const t=D.t,bob=t>56?Math.sin(t*.25)*.03:0;
    M.forEach((q,i)=>{const [x,y,z,w,h,d,col,at]=q;if(t<at-9)return;let k=Math.min(1,(t-(at-9))/9);k=k*k*k;const g=i*2.4,from=vec3(x+Math.cos(g)*6,y+3+(i%4),z+Math.sin(g)*5);
-    let p=lerpV(from,vec3(x,y+bob-(y>1.5?crouch:0),z),k);if((i===14||i===16)&&punch)p=p.add(0,.5*punch,1.6*punch);
+    let p=lerpV(from,vec3(x,y+bob-(y>1.5?crouch:0),z+BZ),k);if((i===14||i===16)&&punch)p=p.add(0,.5*punch,1.6*punch);
     if(t>=124){const e=(t-124)/10;p=p.add(Math.cos(g)*e*e*5,e*3-e*e*(2+i%3),Math.sin(g)*e*e*5)}
     dbox(p,w,h,d,col);if(k<1&&t%2)S('SPARK',p,HY,.4)});
-   if(t>=38&&t<124){const c=vec3(0,2.45-crouch+bob,.68);gear3d(c,.62+charge*.2,t*(.12+charge*.9),X,Y,charge>.5?'#ffe060':'#ffa030',.14,12);S('GLOW',c.add(0,0,.15),charge?0xFFF0A0:0xFF8020,.5+charge*1.4)}
-   if(t>=43&&t<124)for(const x of[-2.1,2.1])gear3d(vec3(x,2.85-crouch+bob,0),.55,t*.3*Math.sign(x),Z,Y,'#8a8f9c',.1,9);
-   if(t>=55&&t<124)for(const x of[-.22,.22]){dbox(vec3(x,3.2-crouch+bob,-.02),3,2,1,'#60ffff')}
+   if(t>=38&&t<124){const c=vec3(0,2.45-crouch+bob,.68+BZ);gear3d(c,.62+charge*.2,t*(.12+charge*.9),X,Y,charge>.5?'#ffe060':'#ffa030',.14,12);S('GLOW',c.add(0,0,.15),charge?0xFFF0A0:0xFF8020,.5+charge*1.4)}
+   if(t>=43&&t<124)for(const x of[-2.1,2.1])gear3d(vec3(x,2.85-crouch+bob,BZ),.55,t*.3*Math.sign(x),Z,Y,'#8a8f9c',.1,9);
    for(const m of missiles)if(!m.done){dbox(m.p,3,3,6,'#e8e8f0');dbox(m.p.add(0,0,-.22),4,4,2,'#ff4030')}};
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);
    // 合体は正面から見せて、攻撃で背中側に回る
    {const e=k=>k*k*(3-2*k),a0=2.6,a1=.55;D.yaw=t<20?a0:t<32?a0+(a1-a0)*e((t-20)/12):t<64?a1+(t-32)*.006:t<84?a1+.19+(a0-.2-a1-.19)*e((t-64)/20):a0-.2;D.pitch=t>=26&&t<64?.08:.2;D.zoom=t>=28&&t<64?1.25:1.8}
    // ヒレは胸の上の操縦席に乗りこむ
    if(t===20){mePose('h_switch')}
+   if(t===56)mePose('v_point');
    if(t>=26&&t<52){D.dark=.25;if(t%3===0){shake=Math.max(shake,.45);ringAt(vec3(0,0,0),HC,3+(t%9)*.5)}}
-   if(t===34){mePose('v_jet')}
-   if(t>=38&&t<=46){const k=(t-38)/8;me.pos=vec3(0,lerpV(vec3(0,0,0),vec3(0,2.75,0),k).y+Math.sin(k*3.14)*1.6,-.1);hstreak(me.pos,me.pos.add(0,-.8,0),HC,14)}
-   if(t>46&&t<124)me.pos=vec3(0,2.75-crouch,-.12);
-   if(t===47)mePose('v_sit');
    if(t===55){D.dark=0;D.flash=.7;shake=1.8;ringAt(vec3(0,0,0),HC,11);ringAt(vec3(0,0,0),0xFFFFFF,7);hhit(vec3(0,3.2,.6),HY,5);hdust(vec3(0,0,0),30)}
    // ミサイル一斉発射
-   if(t===62)mePose('v_push');
-   if(t>=62&&t<76&&t%2===0){const i=(t-62)/2,x=i%2?1.55:-1.55;missiles.push({p:vec3(x,3.4,.2),from:vec3(x,3.4,.2),f:foes[i%5],at:t,done:false});S('GLOW',vec3(x,3.5,.3),HY,1.2);shake=Math.max(shake,.4)}
+   if(t>=62&&t<76&&t%2===0){const i=(t-62)/2,x=i%2?1.55:-1.55;missiles.push({p:vec3(x,3.4,.2+BZ),from:vec3(x,3.4,.2+BZ),f:foes[i%5],at:t,done:false});S('GLOW',vec3(x,3.5,.3+BZ),HY,1.2);shake=Math.max(shake,.4)}
    for(const m of missiles){if(m.done)continue;const k=(t-m.at)/12,to=m.f.pos.add(0,.8,0),prev=m.p;m.p=lerpV(m.from,to,k*k).add(0,Math.sin(Math.min(1,k)*3.14)*3,0);S('SPARK',prev,HC,.5);spawn(0,'LARGE_SMOKE',prev,1,.05,.01);hstreak(prev,m.p,HC,7);
      if(k>=1){m.done=true;boomAt(to,3,0xFF7010);hhit(to,HC,3);m.f.fxAt=-1;hitFoe(m.f,to.add(0,0,-1),.12,.3);shake=1.2}}
    // 腕を構えて胸の大砲をためる
    if(t>=88&&t<104){charge=(t-88)/15;punch=Math.min(1,(t-88)/8);crouch=Math.min(.35,(t-88)*.04);D.dark=Math.min(.55,(t-87)*.05);D.lines=charge;
-     const c=vec3(0,2.45-crouch,.9);for(let i=0;i<5;i++){const g=i*1.256+t*.5,r=3*(1-((t*.13+i*.2)%1));S('SPARK',c.add(Math.cos(g)*r,Math.sin(g)*r,r*.3),i%2?HY:HC,.6)}shake=Math.max(shake,charge*.7)}
-   if(t===104){D.dark=0;D.lines=0;D.flash=1;beam=true;mePose('v_push')}
-   if(t>=104&&t<120){const sweep=Math.sin((t-104)/16*6.2832)*3.4,c=vec3(0,2.45-crouch,.9),end=vec3(sweep,.6,10);
+     const c=vec3(0,2.45-crouch,.9+BZ);for(let i=0;i<5;i++){const g=i*1.256+t*.5,r=3*(1-((t*.13+i*.2)%1));S('SPARK',c.add(Math.cos(g)*r,Math.sin(g)*r,r*.3),i%2?HY:HC,.6)}shake=Math.max(shake,charge*.7)}
+   if(t===104){D.dark=0;D.lines=0;D.flash=1;beam=true;mePose('v_point')}
+   if(t>=104&&t<120){const sweep=Math.sin((t-104)/16*6.2832)*3.4,c=vec3(0,2.45-crouch,.9+BZ),end=vec3(sweep,.6,10);
      for(let k=0;k<=22;k++){const q=lerpV(c,end,k/22);S('GLOW',q,k%2?0xFFFFFF:0xFFB030,1.2+k*.11);if(k%4===t%4)S('RING',q,HC,.9+k*.08)}
      hstreak(c,end,HC,90);hstreak(c,end,0xFFFFFF,40);shake=1.8;if(t%2===0){boomAt(end,3.4,0xFF7010);hdust(vec3(end.x,0,end.z),10);foes.forEach(f=>{if(Math.abs(f.pos.x-sweep)<1.8){f.fxAt=-1;hitFoe(f,c,.5,.5)}})}}
    if(t===120){beam=false;charge=0;const c=vec3(0,1,9);D.flash=1;shake=2.6;boomAt(c,11,0xFF7010);boomAt(c.add(-3,.5,0),6);boomAt(c.add(3,1,0),6);ringAt(c,HC,13);hhit(c.add(0,1,0),HY,10);smashAll(c,1.5,1.3)}
    if(t>=120){punch=Math.max(0,punch-.12);crouch=Math.max(0,crouch-.04)}
    // 分解して着地
-   if(t===124){D.flash=.4;shake=1;mePose('v_jet');for(let i=0;i<12;i++){const g=i*.524;S('GEAR',vec3(Math.cos(g)*1.6,1.6+(i%3)*.7,Math.sin(g)),HC,.8,i%2?1:-1)}}
-   if(t>=124&&t<=132){const k=(t-124)/8;me.pos=vec3(0,2.75*(1-k*k),0)}
-   if(t===133){gone=true;me.pos=vec3(0,0,0);ringAt(vec3(0,0,0),HC,4)}
+   if(t===124){D.flash=.4;shake=1;for(let i=0;i<12;i++){const g=i*.524;S('GEAR',vec3(Math.cos(g)*1.6,1.6+(i%3)*.7,Math.sin(g)+BZ),HC,.8,i%2?1:-1)}}
+   if(t===133){gone=true;ringAt(vec3(0,0,BZ),HC,4)}
    return t<150})}}];

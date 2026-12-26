@@ -14,4 +14,4 @@ function duoOverlay(){}
 function punch(){}
 // 最後の決めポーズは入れない
 const KIME=['gn_sheath','gn_snap','s_cool'];
-const mePose=p=>{if(KIME.includes(p)&&D.t>5)return;poseId=p;poseStart=time};
+const mePose=p=>{if(KIME.includes(p)&&D.t>5)p='stand';poseId=p;poseStart=time};
