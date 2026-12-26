@@ -15,7 +15,7 @@ final class DuoShow {
     // 連携用の動き (tools/duo_poses.py の並び順)
     private static final int H_READY = 28, G_READY = 29, H_MAKE = 30, G_STICK = 31, H_SWITCH = 33,
             S_WARM = 35, S_TYPE = 36, S_ENTER = 37, S_POINT = 38, S_KICK = 39, S_SWIPE = 40, S_SPIN = 41,
-            S_UPPER = 42, S_LAND = 43, S_FINAL = 44, F_SET = 46;
+            S_UPPER = 42, S_LAND = 43, S_FINAL = 44, P_HAND = 46, F_SET = 47;
     private static final int[] INKS = {0xFF8AD8, 0x60D0FF, 0xFFE020, 0x60E060, 0xFF4040};
 
     /** 発動できたら true。相手の敵がいなければ何もしない */
@@ -788,14 +788,14 @@ final class DuoShow {
         List<Vec3d> marks = new ArrayList<>();
         List<Stage.Prop> cuts = new ArrayList<>();
         s.run(140, t -> {
-            if (t == 28) haise.pose(S_POINT);
+            if (t == 28) haise.pose(P_HAND);
             if (t == 34) {
                 s.flash(haise.pos.add(0, 1.5, .5));
                 ring(s, haise.pos.x, haise.pos.z, 0xC070FF, 8);
                 s.say("|| PAUSE", 0xC070FF);
                 s.sound("block.beacon.deactivate", 2f, 1.6f);
             }
-            if (t == 40) haise.pose(G_READY);
+            if (t == 48) haise.pose(G_READY);
             if (t >= 42 && t <= 82 && (t - 42) % 5 == 0) {
                 int k = (t - 42) / 5;
                 Stage.Foe f = s.foes.get(k % s.foes.size());
