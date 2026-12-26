@@ -59,8 +59,8 @@ public final class Skills {
         return switch (c) {
             case CHAISU -> chaisu(p, slot);
             case HAM -> ham(p, slot);
-            case HAIME -> haime(p, slot);
-            case GIN -> gin(p, slot);
+            // ヒレとギンは演出の当たる瞬間にダメージが入る (Cast.java)
+            case HAIME, GIN -> true;
             case HAISE -> haise(p, slot);
         };
     }
@@ -80,6 +80,27 @@ public final class Skills {
         Box box = new Box(center, center).expand(radius);
         return p.getServerWorld().getEntitiesByClass(LivingEntity.class, box,
                 e -> isEnemy(p, e) && e.getPos().add(0, e.getHeight() / 2, 0).distanceTo(center) <= radius + e.getWidth());
+    }
+
+    /** 演出を寄せる先: 狙っている敵、いなければ正面にいる一番近い敵 */
+    static Vec3d targetPos(ServerPlayerEntity p, double range) {
+        LivingEntity e = aimed(p, range);
+        if (e == null) {
+            Vec3d look = Vec3d.fromPolar(0, p.getYaw());
+            e = enemies(p, p.getPos().add(0, 1, 0), Math.min(range, 14)).stream()
+                    .filter(x -> x.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize().dotProduct(look) > 0.5 && p.canSee(x))
+                    .min(Comparator.comparingDouble(x -> x.squaredDistanceTo(p)))
+                    .orElse(null);
+        }
+        return e == null ? null : e.getPos();
+    }
+
+    static void launch(Vec3d from, LivingEntity e, double strength, double up) {
+        knock(from, e, strength, up);
+    }
+
+    static void hold(LivingEntity e) {
+        push(e, new Vec3d(0, Math.min(0, e.getVelocity().y), 0));
     }
 
     private static LivingEntity aimed(ServerPlayerEntity p, double range) {
@@ -154,14 +175,17 @@ public final class Skills {
                 Palette paint = Palette.of(p);
                 // 筆を横に振った扇の形に当たる
                 Vec3d look = Vec3d.fromPolar(0, p.getYaw());
-                for (LivingEntity e : enemies(p, p.getPos().add(0, 1, 0), 4.8)) {
-                    Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
-                    if (to.dotProduct(look) > 0.15 && p.canSee(e)) {
-                        hit(p, e, paint.damage);
-                        paint.onEnemy(e);
-                        knock(p.getPos(), e, 0.6, 0.35);
+                Tasks.later(26, () -> {
+                    if (!online(p, w)) return;
+                    for (LivingEntity e : enemies(p, p.getPos().add(0, 1, 0), 7)) {
+                        Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
+                        if (to.dotProduct(look) > 0.4 && p.canSee(e)) {
+                            hit(p, e, paint.damage);
+                            paint.onEnemy(e);
+                            knock(p.getPos(), e, 0.6, 0.35);
+                        }
                     }
-                }
+                });
                 paint.onSelf(p);
                 Fx.sound(p, "entity.player.attack.sweep", 1f, 1.4f);
                 Fx.sound(p, "block.amethyst_block.chime", 1.5f, 1.2f);
@@ -299,8 +323,11 @@ public final class Skills {
                 effect(p, StatusEffects.SPEED, 300, 1);
                 effect(p, StatusEffects.JUMP_BOOST, 300, 1);
                 Fx.sound(p, "entity.ender_dragon.growl", 0.8f, 1.5f);
-                blast(p, p.getPos(), 5, 8);
-                for (LivingEntity e : enemies(p, p.getPos(), 5)) smash(p.getPos(), e, 3.0, 0.9);
+                Tasks.later(52, () -> {
+                    if (!online(p, w)) return;
+                    blast(p, p.getPos(), 5, 8);
+                    for (LivingEntity e : enemies(p, p.getPos(), 5)) smash(p.getPos(), e, 3.0, 0.9);
+                });
                 Tasks.run(age -> {
                     if (!online(p, w)) return false;
                     Fx.spawn(w, Fx.dust(0xFF2818, 1.8f), p.getPos().add(0, 1, 0), 8, 0.45, 0.1);
@@ -396,13 +423,13 @@ public final class Skills {
         done.add(target);
         boolean rage = raging(p);
         // 全開中は3回転、通常は2回転
-        int release = rage ? 22 : 16;
+        int release = rage ? 46 : 37;
         Fx.sound(p, "entity.iron_golem.attack", 1.4f, 0.6f);
         Tasks.run(age -> {
             if (!online(p, w) || !target.isAlive()) return false;
             // 技の動きは、ふつうの投げの後に送られるので、ここで上書きする
             if (age == 0 && rage) Show.anim(p, Chara.HAM, 25);
-            float turn = age < 4 ? 0 : Math.min(age - 4, release - 4) * 60;
+            float turn = age < 4 ? 0 : Math.min(age - 4, release - 4) * (rage ? 1080f : 720f) / (release - 4);
             Vec3d around = Vec3d.fromPolar(0, yaw + turn);
             if (age < release) {
                 carry(w, p, target, p.getPos().add(around.multiply(2.2)).add(0, age < 4 ? 0.4 : 1.0, 0));
