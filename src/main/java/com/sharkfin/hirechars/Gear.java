@@ -238,10 +238,11 @@ public enum Gear {
         ItemStack stack = gear.create(w);
         p.sendMessage(Text.literal(paid ? "課金した! ガチャを回す…" : "無料ガチャを回す…").withColor(0xFF8AD8), false);
         // たまに低いレア度の色で降ってきて、途中で色が変わる
-        int shown = rank > 0 && w.random.nextInt(100) < 30 ? w.random.nextInt(rank) : rank;
+        int shown = rank > 0 && w.random.nextInt(100) < 30 ? rank - 1 : rank;
         Vec3d land = landing(p);
-        Show.meteor(p, rank, shown, land);
-        Tasks.later(46, () -> {
+        // 隕石は演出の中で正面 6.4 の場所に落ちるので、そこをアイテムの出る場所に合わせる
+        Shows.play(p, Chara.CHAISU, "0_3_v" + rank + shown, Shows.opt().target(land).anchorZ(6.4));
+        Tasks.later(78, () -> {
             p.sendMessage(Text.literal("【" + RANKS[rank] + "】" + gear.label + " が出た!").withColor(COLORS[rank]), false);
             ItemStack give = stack.copy();
             // ガチャのアイテムは3分で消える
