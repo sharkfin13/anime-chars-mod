@@ -1,6 +1,7 @@
 package com.sharkfin.hirechars.client;
 
 import com.sharkfin.hirechars.Chara;
+import com.sharkfin.hirechars.Duo;
 import com.sharkfin.hirechars.Net;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,6 +25,12 @@ public class HireCharsClient implements ClientModInitializer {
     private static KeyBinding switchKey;
     private static KeyBinding useKey;
     private static int selected;
+    // 連携奥義: 近くに仲間がいる間だけ、一覧の5つめに出る
+    private static KeyBinding duoKey;
+    private static int duo = -1;
+    private static int duoWait;
+    private static int duoCutin = -1;
+    private static long duoStart;
 
     private static int chara = -1;
     private static final int[] cooldown = new int[4];
@@ -38,6 +45,7 @@ public class HireCharsClient implements ClientModInitializer {
         }
         switchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.switch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, "category.hirechars"));
         useKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.use", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.hirechars"));
+        duoKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.hirechars.duo", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.hirechars"));
         SelectScreen.register();
         BowModels.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -45,12 +53,18 @@ public class HireCharsClient implements ClientModInitializer {
             while (switchKey.wasPressed()) {
                 if (client.player == null || chara < 0) continue;
                 // しゃがみながらだと逆回り
-                selected = (selected + (client.player.isSneaking() ? 3 : 1)) % 4;
-                client.player.sendMessage(Text.literal("▶ " + Chara.values()[chara].skills[selected]).withColor(Chara.values()[chara].color), true);
+                int count = duo >= 0 ? 5 : 4;
+                selected = (selected + (client.player.isSneaking() ? count - 1 : 1)) % count;
+                String name = selected == 4 ? "連携奥義:" + Duo.values()[duo].label : Chara.values()[chara].skills[selected];
+                client.player.sendMessage(Text.literal("▶ " + name).withColor(Chara.values()[chara].color), true);
             }
             while (useKey.wasPressed()) {
                 if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(selected));
             }
+            while (duoKey.wasPressed()) {
+                if (client.player != null && chara >= 0) ClientPlayNetworking.send(new Net.Cast(4));
+            }
+            if (duoWait > 0 && !client.isPaused()) duoWait--;
             for (int i = 0; i < 4; i++) {
                 if (cooldown[i] > 0 && !client.isPaused() && --cooldown[i] == 0) {
                     // また使えるようになった合図
@@ -70,6 +84,17 @@ public class HireCharsClient implements ClientModInitializer {
             cooldown[2] = s.cd3();
             cooldown[3] = s.cd4();
         });
+        ClientPlayNetworking.registerGlobalReceiver(Net.DuoState.ID, (s, context) -> {
+            if (s.duo() >= 0 && duo < 0) Juice.ready();
+            duo = s.duo();
+            duoWait = s.waitTicks();
+            if (duo < 0 && selected == 4) selected = 3;
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Net.DuoCutin.ID, (c, context) -> {
+            duoCutin = c.duo();
+            duoStart = System.currentTimeMillis();
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Net.DuoCam.ID, (c, context) -> DuoCamera.set(c));
         ClientPlayNetworking.registerGlobalReceiver(Net.OpenCopy.ID, (o, context) -> {
             if (o.unused() == 2) CommandInput.start();
             else context.client().setScreen(new SelectScreen(o.unused() == 0));
@@ -91,6 +116,10 @@ public class HireCharsClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             chara = -1;
             cutinChara = -1;
+            duo = -1;
+            duoCutin = -1;
+            selected = 0;
+            DuoCamera.stop();
             ScreenFx.clear();
             Juice.clear();
             CommandInput.clear();
@@ -99,6 +128,37 @@ public class HireCharsClient implements ClientModInitializer {
         HireParticle.register();
         Updater.register();
         HudRenderCallback.EVENT.register((context, tickCounter) -> render(context));
+    }
+
+    /** 連携奥義のカットイン: 左右から2人が割りこむ */
+    private void duoCutin(DrawContext ctx, MinecraftClient client, int width, int height) {
+        if (duoCutin < 0) return;
+        long t = System.currentTimeMillis() - duoStart;
+        if (t > 1400) {
+            duoCutin = -1;
+            return;
+        }
+        Duo d = Duo.values()[duoCutin];
+        float in = 1 - (float) Math.pow(1 - Math.min(1f, t / 250f), 3);
+        float out = t > 1150 ? (t - 1150) / 250f : 0f;
+        int size = Math.min(128, height / 2);
+        int bandY = height / 5;
+        Chara[] pair = {d.a, d.b};
+        for (int i = 0; i < 2; i++) {
+            int dir = i == 0 ? -1 : 1;
+            int left = i == 0 ? 0 : width / 2;
+            int x = left + (int) (dir * ((1 - in) * width / 2 + out * width));
+            ctx.fill(x, bandY - 6, x + width / 2, bandY + size + 6, 0xE0000000 | pair[i].color);
+            ctx.drawTexture(Identifier.of("hirechars", "textures/gui/cutin_" + pair[i].id + ".png"),
+                    x + width / 4 - size / 2, bandY, 0f, 0f, size, size, size, size);
+        }
+        if (t > 300 && t < 1250) {
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(width / 2f, bandY + size + 14, 0);
+            ctx.getMatrices().scale(2.5f, 2.5f, 1f);
+            ctx.drawCenteredTextWithShadow(client.textRenderer, "連携奥義 " + d.label, 0, 0, 0xFFFFFFFF);
+            ctx.getMatrices().pop();
+        }
     }
 
     private void render(DrawContext ctx) {
@@ -112,7 +172,9 @@ public class HireCharsClient implements ClientModInitializer {
             Chara c = all[chara];
             int x = 6;
             int y = height - 74;
-            ctx.fill(x - 3, y - 14, x + 130, y + 62, 0x90000000);
+            // 連携奥義が出せるときは一覧を1行ぶん上にのばす
+            if (duo >= 0) y -= 15;
+            ctx.fill(x - 3, y - 14, x + 130, y + (duo >= 0 ? 77 : 62), 0x90000000);
             String hint = c.label + "  " + switchKey.getBoundKeyLocalizedText().getString() + "=切替 "
                     + useKey.getBoundKeyLocalizedText().getString() + "=発動";
             ctx.drawTextWithShadow(client.textRenderer, hint, x, y - 10, 0xFF000000 | c.color);
@@ -134,11 +196,24 @@ public class HireCharsClient implements ClientModInitializer {
                 if (since < 600) ctx.fill(x - 3, row - 1, x + 127, row + 13, ((int) (170 * (1 - since / 600f)) << 24) | c.color);
                 ctx.drawTextWithShadow(client.textRenderer, text, x, row + 1, cooldown[i] > 0 ? 0xFF808080 : 0xFFFFE080);
             }
+            if (duo >= 0) {
+                Duo d = Duo.values()[duo];
+                int row = y + 60;
+                // 2人の色が半分ずつ。使えるときはゆっくり光る
+                int glow = duoWait > 0 ? 0x30 : 0x50 + (int) (40 * Math.sin(System.currentTimeMillis() / 180.0));
+                ctx.fill(x - 3, row - 1, x + 62, row + 13, (glow << 24) | d.a.color);
+                ctx.fill(x + 62, row - 1, x + 130, row + 13, (glow << 24) | d.b.color);
+                String text = duoKey.getBoundKeyLocalizedText().getString() + " 連携:" + d.label + (duoWait > 0 ? " " + ((duoWait + 19) / 20) : "");
+                if (selected == 4) text = "▶" + text;
+                ctx.drawTextWithShadow(client.textRenderer, text, x, row + 2, duoWait > 0 ? 0xFF909090 : 0xFFFFFFA0);
+            }
         }
 
         ScreenFx.render(ctx, width, height);
         Juice.render(ctx, width, height);
         CommandInput.render(ctx, width, height);
+
+        duoCutin(ctx, client, width, height);
 
         // 奥義のカットイン
         if (cutinChara >= 0 && cutinChara < all.length) {
