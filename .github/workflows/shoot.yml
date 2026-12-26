@@ -1,0 +1,57 @@
+name: shoot
+on:
+  push:
+    branches: [main]
+    paths: ['tools/shoot/**', '.github/workflows/shoot.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.8
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+      - run: pip install pillow && python tools/gen.py && python tools/data.py
+      - name: Bake skill shows
+        run: python tools/moves.py && node tools/bake/record.js tools/bake/moves.json && rm tools/bake/moves.json
+      - name: Add the shooting code (not part of the released jar)
+        run: |
+          mkdir -p src/client/java/com/sharkfin/hirechars/shoot run
+          cp tools/shoot/Shoot.java src/client/java/com/sharkfin/hirechars/shoot/
+          python - <<'PY'
+          import json
+          p = 'src/main/resources/fabric.mod.json'
+          d = json.load(open(p, encoding='utf-8'))
+          d['entrypoints']['client'].append('com.sharkfin.hirechars.shoot.Shoot')
+          json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+          PY
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\nsimulationDistance:5\nchatVisibility:2\nsoundCategory_master:0.0\nmaxFps:30\n' > run/options.txt
+      - name: Run Minecraft and take screenshots
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -o pipefail
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon --args="--width 960 --height 540" 2>&1 | tee run.log
+      - name: Save screenshots
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          python tools/shoot/sheet.py run/screenshots /tmp/out || true
+          (echo "commit $GITHUB_SHA status ${{ job.status }}"; grep -E "\[shoot\]|error:|symbol:|BUILD|Exception|Caused by|ERROR|Mixin|hirechars" run.log | head -n 250) > /tmp/out/log.txt || true
+          git config user.name ci
+          git config user.email ci@example.com
+          git checkout --orphan shots
+          git rm -rf --cached . -q
+          cp /tmp/out/* .
+          git add -f log.txt $(ls chara*.jpg 2>/dev/null)
+          git commit -qm shots
+          git push -f origin shots
