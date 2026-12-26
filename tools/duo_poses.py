@@ -55,5 +55,8 @@ def make(anim):
     peace=dict(ra=(-48,-30,35),re=130,la=(-15,0,-60),le=100,t=(0,14,0),tb=-6,h=(-4,-14),rl=(0,0,12),ll=(-14,0,-10),lk=26,y=-.04)
     P['s_cool']=[K(0),K(6,'back',**peace),K(80,'lin',**peace)]
     low=dict(ra=(45,0,30),re=20,la=(-35,0,-20),le=70,tb=50,h=(-22,0),rl=(-75,0,10),rk=95,ll=(45,0,-10),lk=55,y=-.55)
+    # 一時停止: 右手をすっと上げるだけ
+    hand=dict(ra=(-170,0,-30),re=0,la=(0,0,-8))
+    P['p_hand']=[K(0),K(4,'out',**hand),K(30,'lin',**hand)]
     P['f_set']=[K(0),K(4,'out',**low),K(14,'lin',**low)]
     return {k:(v[-1][0],anim.channels(v)) for k,v in P.items()}
