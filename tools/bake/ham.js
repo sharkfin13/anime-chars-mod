@@ -28,12 +28,12 @@ const HAM=[
  run(){hireStage();me.pos=vec3(0,0,0);poseId='h_ready';const R=rage,f=foes[0],end=R?44:34;let spin=0,fly=0,tor=0,ang=0;
   D.props=()=>{if(tor>0)tornado(vec3(0,0,0),3.6*tor,2.6*tor,D.t)};
   Tasks.run(a=>{const t=D.t=a+1;hdecay();me.vel=vec3(0,0,0);if(R&&t%2===0)flames(me.pos,5);
-   if(t===1)mePose(R?25:5);
+   if(t===1)mePose(R?25:'h_swing');
    if(t<8){f.vel=vec3(0,0,0);f.pos=lerpV(vec3(0,0,2.2),vec3(0,1.9,.6),t/7);if(t===2){hhit(f.pos.add(0,1,0),RC2,2.4);shake=.8}}
-   if(t>=8&&t<end){spin+=.28+(t-8)*(R?.022:.02);ang=spin;D.dark=Math.min(.4,(t-8)*.025);tor=Math.min(R?1.5:1,(t-8)/14);me.yaw=ang*180/Math.PI;const prev=f.pos;f.vel=vec3(0,0,0);f.pos=vec3(-Math.sin(ang)*2.1,1.3+Math.sin(ang*.5)*.3,Math.cos(ang)*2.1);f.yaw+=40;
+   if(t>=8&&t<end){spin+=(R?.28:.2333)+(t-8)*(R?.022:.02);ang=spin;D.dark=Math.min(.4,(t-8)*.025);tor=Math.min(R?1.5:1,(t-8)/14);me.yaw=ang*180/Math.PI;const prev=f.pos;f.vel=vec3(0,0,0);f.pos=vec3(-Math.sin(ang)*2.1,1.3+Math.sin(ang*.5)*.3,Math.cos(ang)*2.1);f.yaw+=40;
      hstreak(prev.add(0,.8,0),f.pos.add(0,.8,0),R?RC1:RC2,34);shake=Math.max(shake,(t-8)/(end-8)*(R?1.4:.9));D.lines=(t-8)/(end-8);if(t%5===0){ringAt(vec3(0,0,0),R?RC1:0xFFFFFF,3+(t-8)*.2);hdust(vec3(0,0,0),10,.8)}
      foes.slice(1).forEach(o=>{o.vel=vec3(0,0,0);o.pos=lerpV(o.pos,vec3((o.home.x)*.9,0,o.home.z),.2)})}
-   if(t===end){me.yaw=0;tor=0;D.lines=0;D.dark=0;D.flash=.9;shake=2.4;mePose(R?26:5);ringAt(vec3(0,0,1),RC1,R?10:7);hdust(vec3(0,0,1),30,1.3);f.pos=vec3(0,1.6,1.6);fly=t}
+   if(t===end){me.yaw=0;tor=0;D.lines=0;D.dark=0;D.flash=.9;shake=2.4;mePose(R?26:'h_toss');ringAt(vec3(0,0,1),RC1,R?10:7);hdust(vec3(0,0,1),30,1.3);f.pos=vec3(0,1.6,1.6);fly=t}
    if(fly&&t>fly&&t<=fly+22){const k=t-fly,prev=f.pos;f.vel=vec3(0,0,0);f.pos=vec3(0,1.6+k*(R?.5:.28),1.6+k*k*(R?.16:.09)+k*.8);f.yaw+=50;hstreak(prev.add(0,1,0),f.pos.add(0,1,0),RC1,R?90:50);S('GLOW',f.pos.add(0,1,0),RC2,2);S('RING',f.pos.add(0,1,0),0xFFFFFF,1.4+k*.1);
      foes.slice(1).forEach(o=>{if(o.fxAt!==-2&&f.pos.z>o.pos.z-.5){hhit(o.pos.add(0,1,0),RC2,3.4);boomAt(o.pos.add(0,1,0),3,RC1);o.fxAt=-1;hitFoe(o,vec3(0,0,0),1,1);o.fxAt=-2;shake=1.8}})}
    if(fly&&t===fly+23){f.gone=true;const p=f.pos.add(0,1,0);S('SPARK',p,0xFFFFFF,R?7:4.5);S('SPARK',p,RC2,R?5:3,1);hhit(p,0xFFFFFF,R?9:4);D.flash=R?.8:.3;if(R){boomAt(p,10,RC1);shake=2.4}}

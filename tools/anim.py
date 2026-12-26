@@ -247,6 +247,7 @@ HEAD = ['package com.sharkfin.hirechars.client;', '',
         'import dev.kosmx.playerAnim.core.data.KeyframeAnimation;']
 SPLIT = 12
 SPLIT2 = 28
+SPLIT3 = 50
 
 def method(i):
     end, ch = ALL[i]
@@ -265,7 +266,7 @@ def java():
            '    static KeyframeAnimation build(int id) {',
            '        KeyframeAnimation.AnimationBuilder b = new KeyframeAnimation.AnimationBuilder(AnimationFormat.JSON_EMOTECRAFT);',
            '        switch (id) {']
-    out += ['            case %d -> %sa%d(b);' % (i, 'Anims3.' if i >= SPLIT2 else 'Anims2.' if i >= SPLIT else '', i) for i in range(len(ALL))]
+    out += ['            case %d -> %sa%d(b);' % (i, 'Anims4.' if i >= SPLIT3 else 'Anims3.' if i >= SPLIT2 else 'Anims2.' if i >= SPLIT else '', i) for i in range(len(ALL))]
     out += ['            default -> {', '                return null;', '            }', '        }', '        return b.build();', '    }']
     for i in range(SPLIT): out += method(i)
     out += ['', '    static void k(KeyframeAnimation.StateCollection.State state, String keys) {',
@@ -283,7 +284,12 @@ def java2():
 
 def java3():
     out = HEAD + ['', '/** tools/anim.py から作成。直接は編集しない (連携奥義の動き) */', 'final class Anims3 {']
-    for i in range(SPLIT2, len(ALL)): out += method(i)
+    for i in range(SPLIT2, SPLIT3): out += method(i)
+    return '\n'.join(out + ['}', ''])
+
+def java4():
+    out = HEAD + ['', '/** tools/anim.py から作成。直接は編集しない (Anims3 の続き) */', 'final class Anims4 {']
+    for i in range(SPLIT3, len(ALL)): out += method(i)
     return '\n'.join(out + ['}', ''])
 
 if __name__ == '__main__':
@@ -292,3 +298,4 @@ if __name__ == '__main__':
     open(base + 'Anims.java', 'w').write(java())
     open(base + 'Anims2.java', 'w').write(java2())
     open(base + 'Anims3.java', 'w').write(java3())
+    open(base + 'Anims4.java', 'w').write(java4())
