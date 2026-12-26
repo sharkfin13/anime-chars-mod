@@ -137,7 +137,7 @@ public final class Net {
     /** 分身の見た目。stand の位置に owner の姿を出して pose を再生する */
     /** 書き出した演出を流す */
     public record Play(int entity, String name, double x, double y, double z, float yaw,
-                       float dx, float dy, float dz, float anchorZ, int from, int to, boolean follow) implements CustomPayload {
+                       float dx, float dy, float dz, float anchorZ, int from, int to, boolean follow, boolean drive) implements CustomPayload {
         public static final CustomPayload.Id<Play> ID = new CustomPayload.Id<>(Identifier.of("hirechars", "play"));
         public static final PacketCodec<RegistryByteBuf, Play> CODEC = PacketCodec.of(Play::write, Play::read);
 
@@ -155,12 +155,13 @@ public final class Net {
             buf.writeVarInt(from);
             buf.writeVarInt(to);
             buf.writeBoolean(follow);
+            buf.writeBoolean(drive);
         }
 
         private static Play read(RegistryByteBuf buf) {
             return new Play(buf.readVarInt(), buf.readString(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
                     buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean());
+                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean());
         }
 
         @Override

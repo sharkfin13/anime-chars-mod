@@ -175,7 +175,7 @@ public final class Skills {
                 Palette paint = Palette.of(p);
                 // 筆を横に振った扇の形に当たる
                 Vec3d look = Vec3d.fromPolar(0, p.getYaw());
-                Tasks.later(26, () -> {
+                Tasks.later(13, () -> {
                     if (!online(p, w)) return;
                     for (LivingEntity e : enemies(p, p.getPos().add(0, 1, 0), 7)) {
                         Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
